@@ -35,4 +35,15 @@ export default defineNuxtConfig({
   routeRules: {
     '/admin/**': { ssr: false },
   },
+
+  fonts: {
+    providers: {
+      google: false,
+      googleicons: false,
+      googlematerialsymbols: false,
+      bunny: false,
+      fontshare: false,
+      fontsource: false,
+    },
+  },
 })
