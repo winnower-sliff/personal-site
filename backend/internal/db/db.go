@@ -19,9 +19,6 @@ var DB *gorm.DB
 
 func Init(cfg *config.Config, log *zap.Logger) error {
 	level := logger.Warn
-	if cfg.App.Mode == "debug" {
-		level = logger.Info
-	}
 
 	d, err := gorm.Open(mysql.Open(cfg.Database.DSN()), &gorm.Config{
 		Logger: logger.Default.LogMode(level),
