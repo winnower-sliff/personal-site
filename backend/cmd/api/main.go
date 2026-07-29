@@ -14,6 +14,7 @@ import (
 	"go.uber.org/zap"
 
 	"personal-site/internal/config"
+	"personal-site/internal/db"
 	"personal-site/internal/router"
 )
 
@@ -37,7 +38,17 @@ func main() {
 		gin.SetMode(gin.ReleaseMode)
 	}
 
-	r := router.New(logger)
+	if err := db.Init(cfg, logger); err != nil {
+		logger.Fatal("init db failed", zap.Error(err))
+	}
+	if err := db.Migrate(logger); err != nil {
+		logger.Fatal("db migrate failed", zap.Error(err))
+	}
+	if err := db.Seed(logger); err != nil {
+		logger.Fatal("db seed failed", zap.Error(err))
+	}
+
+	r := router.New(logger, cfg)
 
 	srv := &http.Server{
 		Addr:         fmt.Sprintf(":%s", cfg.Server.Port),
