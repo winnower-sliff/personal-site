@@ -40,4 +40,10 @@ export default defineNuxtConfig({
       fontsource: false,
     },
   },
+
+  icon: {
+    clientBundle: {
+      scan: true,
+    },
+  },
 })
