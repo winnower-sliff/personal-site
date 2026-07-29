@@ -9,7 +9,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     apiBase: process.env.NUXT_API_BASE || 'http://127.0.0.1:8080/api',
     public: {
-      apiBase: process.env.NUXT_PUBLIC_API_BASE || '/api',
+      apiBase: process.env.NUXT_PUBLIC_API_BASE || (process.env.NODE_ENV === 'production' ? '/api' : 'http://127.0.0.1:8080/api'),
       siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'http://localhost',
       siteName: process.env.NUXT_PUBLIC_SITE_NAME || 'Personal Site',
     },
@@ -23,12 +23,6 @@ export default defineNuxtConfig({
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       ],
-    },
-  },
-
-  nitro: {
-    devProxy: {
-      '/api': { target: 'http://127.0.0.1:8080', changeOrigin: true },
     },
   },
 
