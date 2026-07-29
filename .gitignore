@@ -1,0 +1,51 @@
+# ---------- Dependencies ----------
+node_modules/
+backend/vendor/
+
+# ---------- Build output ----------
+frontend/.nuxt/
+frontend/.output/
+frontend/dist/
+frontend/.nitro/
+frontend/.data/
+backend/bin/
+backend/app
+backend/app.exe
+*.exe
+*.dll
+*.so
+*.dylib
+
+# ---------- Env & secrets ----------
+.env
+.env.*
+!.env.example
+deploy/.env
+backend/config.yaml
+config.local.yaml
+config.*.local.yaml
+
+# ---------- IDE ----------
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# ---------- OS ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- Logs ----------
+*.log
+logs/
+
+# ---------- Docker local volumes ----------
+deploy/data/
+deploy/mysql/data/
+
+# ---------- Test / coverage ----------
+coverage/
+*.test
+*.out

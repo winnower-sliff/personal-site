@@ -1,0 +1,5 @@
+*.exe
+*.md
+.git
+.gitignore
+bin/
