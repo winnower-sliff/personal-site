@@ -74,3 +74,39 @@ func (h *AuthHandler) Profile(c *gin.Context) {
 		"role":     user.Role,
 	})
 }
+
+func (h *AuthHandler) ChangePassword(c *gin.Context) {
+	uid, _ := c.Get("uid")
+	var req struct {
+		OldPassword string `json:"oldPassword" binding:"required"`
+		NewPassword string `json:"newPassword" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Fail(c, http.StatusBadRequest, 400, "参数错误")
+		return
+	}
+	var user model.User
+	if err := db.DB.First(&user, uid).Error; err != nil {
+		response.Fail(c, http.StatusNotFound, 404, "用户不存在")
+		return
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.OldPassword)); err != nil {
+		response.Fail(c, http.StatusBadRequest, 400, "原密码错误")
+		return
+	}
+	if len(req.NewPassword) < 6 {
+		response.Fail(c, http.StatusBadRequest, 400, "新密码至少 6 位")
+		return
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
+	if err != nil {
+		response.Fail(c, http.StatusInternalServerError, 500, "加密失败")
+		return
+	}
+	user.PasswordHash = string(hash)
+	if err := db.DB.Save(&user).Error; err != nil {
+		response.Fail(c, http.StatusInternalServerError, 500, "保存失败")
+		return
+	}
+	response.OK(c, gin.H{"ok": true})
+}

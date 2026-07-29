@@ -38,10 +38,48 @@ func New(logger *zap.Logger, cfg *config.Config) *gin.Engine {
 		api.GET("/config", configH.GetAll)
 	}
 
+	adminPost := handler.NewAdminPostHandler()
+	adminProject := handler.NewAdminProjectHandler()
+	adminLink := handler.NewAdminLinkHandler()
+	adminCategory := handler.NewAdminCategoryHandler()
+	adminTag := handler.NewAdminTagHandler()
+	statsH := handler.NewStatsHandler()
+	settingsH := handler.NewAdminSettingsHandler()
+
 	admin := api.Group("/admin")
 	admin.Use(middleware.Auth(cfg))
 	{
 		admin.GET("/me", auth.Profile)
+		admin.PUT("/password", auth.ChangePassword)
+		admin.GET("/stats", statsH.Overview)
+		admin.GET("/settings", settingsH.Get)
+		admin.PUT("/settings", settingsH.Update)
+
+		admin.GET("/posts", adminPost.List)
+		admin.POST("/posts", adminPost.Create)
+		admin.GET("/posts/:id", adminPost.Get)
+		admin.PUT("/posts/:id", adminPost.Update)
+		admin.DELETE("/posts/:id", adminPost.Delete)
+
+		admin.GET("/projects", adminProject.List)
+		admin.POST("/projects", adminProject.Create)
+		admin.PUT("/projects/:id", adminProject.Update)
+		admin.DELETE("/projects/:id", adminProject.Delete)
+
+		admin.GET("/links", adminLink.List)
+		admin.POST("/links", adminLink.Create)
+		admin.PUT("/links/:id", adminLink.Update)
+		admin.DELETE("/links/:id", adminLink.Delete)
+
+		admin.GET("/categories", adminCategory.List)
+		admin.POST("/categories", adminCategory.Create)
+		admin.PUT("/categories/:id", adminCategory.Update)
+		admin.DELETE("/categories/:id", adminCategory.Delete)
+
+		admin.GET("/tags", adminTag.List)
+		admin.POST("/tags", adminTag.Create)
+		admin.PUT("/tags/:id", adminTag.Update)
+		admin.DELETE("/tags/:id", adminTag.Delete)
 	}
 
 	return r
