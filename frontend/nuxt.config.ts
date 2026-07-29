@@ -31,4 +31,8 @@ export default defineNuxtConfig({
       '/api': { target: 'http://127.0.0.1:8080', changeOrigin: true },
     },
   },
+
+  routeRules: {
+    '/admin/**': { ssr: false },
+  },
 })
