@@ -1,8 +1,9 @@
 name: Deploy
 
+# NOTE: 生产环境已改为 pull-based 自动部署（服务器 cron 每 5 分钟执行
+# deploy/auto-deploy.sh）。本 workflow 仅保留手动触发，因 GitHub Actions
+# runner IP 会被主机安全(云镜)防火墙封禁，SSH 部署不稳定。
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:
