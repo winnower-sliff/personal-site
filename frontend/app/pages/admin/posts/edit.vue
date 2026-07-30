@@ -23,6 +23,8 @@ const categories = ref<Category[]>([])
 const tags = ref<Tag[]>([])
 const loading = ref(false)
 const saving = ref(false)
+const uploading = ref(false)
+const fileInput = ref<HTMLInputElement | null>(null)
 
 onMounted(async () => {
   const [cr, tr] = await Promise.all([
@@ -71,6 +73,24 @@ const onSave = async () => {
     alert(e?.data?.message || '保存失败')
   } finally {
     saving.value = false
+  }
+}
+
+const onFileChange = async (e: Event) => {
+  const target = e.target as HTMLInputElement
+  const file = target.files?.[0]
+  if (!file) return
+  uploading.value = true
+  try {
+    const fd = new FormData()
+    fd.append('file', file)
+    const res = await adminFetch<{ url: string }>('/admin/upload', { method: 'POST', body: fd })
+    form.cover = res.data.url
+  } catch (err: any) {
+    alert(err?.data?.message || '上传失败')
+  } finally {
+    uploading.value = false
+    target.value = ''
   }
 }
 
@@ -123,7 +143,19 @@ useHead({ title: () => `${isEdit.value ? '编辑' : '新建'}文章 - 管理后�
             <UFormField label="标签">
               <USelectMenu v-model="form.tagIds" :items="tags" value-key="id" option-attribute="name" multiple placeholder="选择标签" class="w-full" />
             </UFormField>
-            <UFormField label="封面 URL"><UInput v-model="form.cover" class="w-full" /></UFormField>
+            <UFormField label="封面">
+              <div class="space-y-2">
+                <div v-if="form.cover" class="relative">
+                  <img :src="form.cover" alt="封面预览" class="h-32 w-full rounded border border-default object-cover" />
+                  <UButton icon="i-lucide-x" size="xs" color="error" variant="solid" class="absolute right-1 top-1" aria-label="移除封面" @click="form.cover = ''" />
+                </div>
+                <div class="flex gap-2">
+                  <UInput v-model="form.cover" placeholder="封面 URL 或点上传" class="flex-1" />
+                  <UButton icon="i-lucide-upload" color="neutral" variant="outline" :loading="uploading" @click="fileInput?.click()">上传</UButton>
+                </div>
+                <input ref="fileInput" type="file" accept="image/*" class="hidden" @change="onFileChange" />
+              </div>
+            </UFormField>
           </div>
         </UCard>
       </div>

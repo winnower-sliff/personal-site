@@ -1,6 +1,8 @@
 package router
 
 import (
+	"os"
+
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 
@@ -23,6 +25,7 @@ func New(logger *zap.Logger, cfg *config.Config) *gin.Engine {
 	categoryH := handler.NewCategoryHandler()
 	tagH := handler.NewTagHandler()
 	configH := handler.NewSiteConfigHandler()
+	uploadH := handler.NewUploadHandler()
 
 	api := r.Group("/api")
 	{
@@ -80,7 +83,15 @@ func New(logger *zap.Logger, cfg *config.Config) *gin.Engine {
 		admin.POST("/tags", adminTag.Create)
 		admin.PUT("/tags/:id", adminTag.Update)
 		admin.DELETE("/tags/:id", adminTag.Delete)
+
+		admin.POST("/upload", uploadH.Upload)
 	}
+
+	uploadDir := os.Getenv("UPLOAD_DIR")
+	if uploadDir == "" {
+		uploadDir = "./uploads"
+	}
+	r.Static("/static/uploads", uploadDir)
 
 	return r
 }
