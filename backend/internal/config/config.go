@@ -13,6 +13,7 @@ type Config struct {
 	Database DatabaseConfig
 	JWT      JWTConfig
 	App      AppConfig
+	Cors     CorsConfig
 }
 
 type ServerConfig struct {
@@ -45,6 +46,12 @@ type AppConfig struct {
 	Mode string
 }
 
+// CorsConfig 仅从环境变量 CORS_ORIGINS（逗号分隔）读取，避开 viper 对 []string 的 env 解码限制。
+// mapstructure:"-" 表示不参与 viper 自动解码，由 Load 手动填充。
+type CorsConfig struct {
+	Origins []string `mapstructure:"-"`
+}
+
 var cfg *Config
 
 func Load(path string) (*Config, error) {
@@ -65,6 +72,19 @@ func Load(path string) (*Config, error) {
 	var c Config
 	if err := v.Unmarshal(&c); err != nil {
 		return nil, fmt.Errorf("unmarshal config: %w", err)
+	}
+
+	c.Cors.Origins = []string{"*"}
+	if envv := strings.TrimSpace(os.Getenv("CORS_ORIGINS")); envv != "" {
+		var origins []string
+		for _, o := range strings.Split(envv, ",") {
+			if o = strings.TrimSpace(o); o != "" {
+				origins = append(origins, o)
+			}
+		}
+		if len(origins) > 0 {
+			c.Cors.Origins = origins
+		}
 	}
 
 	cfg = &c

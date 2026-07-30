@@ -13,9 +13,10 @@ import (
 
 func New(logger *zap.Logger, cfg *config.Config) *gin.Engine {
 	r := gin.New()
+	r.SetTrustedProxies(nil)
 	r.Use(gin.Recovery())
 	r.Use(middleware.Logger(logger))
-	r.Use(middleware.CORS())
+	r.Use(middleware.CORS(cfg.Cors.Origins))
 
 	health := handler.NewHealthHandler()
 	auth := handler.NewAuthHandler(cfg)
@@ -32,7 +33,7 @@ func New(logger *zap.Logger, cfg *config.Config) *gin.Engine {
 	api := r.Group("/api")
 	{
 		api.GET("/health", health.Check)
-		api.POST("/auth/login", auth.Login)
+		api.POST("/auth/login", middleware.RateLimit(1.0/60, 5), auth.Login)
 
 		api.GET("/posts", postH.List)
 		api.GET("/posts/:slug", postH.GetBySlug)
@@ -42,9 +43,9 @@ func New(logger *zap.Logger, cfg *config.Config) *gin.Engine {
 		api.GET("/tags", tagH.List)
 		api.GET("/config", configH.GetAll)
 
-		api.POST("/comments", commentH.Create)
+		api.POST("/comments", middleware.RateLimit(5.0/60, 5), commentH.Create)
 		api.GET("/comments", commentH.List)
-		api.POST("/messages", messageH.Create)
+		api.POST("/messages", middleware.RateLimit(5.0/60, 5), messageH.Create)
 	}
 
 	adminPost := handler.NewAdminPostHandler()
