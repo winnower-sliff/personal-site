@@ -28,6 +28,13 @@ systemctl daemon-reload
 systemctl restart docker
 sleep 2
 
+echo "==> 将当前用户加入 docker 组（免 sudo 调用 docker）..."
+if command -v usermod &>/dev/null; then
+  CURRENT_USER="${SUDO_USER:-$USER}"
+  usermod -aG docker "$CURRENT_USER" 2>/dev/null || true
+  echo "已将 $CURRENT_USER 加入 docker 组（需重新登录后生效；本次可继续用 sudo docker）"
+fi
+
 echo "==> 验证..."
 docker info 2>/dev/null | grep -A3 "Registry Mirrors" || true
 echo ""
