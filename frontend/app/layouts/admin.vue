@@ -11,6 +11,8 @@ const nav = [
   { label: '设置', to: '/admin/settings', icon: 'i-lucide-settings' },
 ]
 const isActive = (to: string) => route.path === to || (to !== '/admin' && route.path.startsWith(to))
+
+const mobileNavOpen = ref(false)
 </script>
 
 <template>
@@ -35,9 +37,36 @@ const isActive = (to: string) => route.path === to || (to !== '/admin' && route.
         <UButton icon="i-lucide-log-out" color="error" variant="ghost" class="w-full justify-start" @click="logout">退出登录</UButton>
       </div>
     </aside>
+
     <main class="flex-1 overflow-auto">
-      <div class="border-b border-default bg-default px-6 py-3 font-bold text-primary md:hidden">管理后台</div>
+      <div class="flex h-16 items-center gap-2 border-b border-default bg-default px-4 md:hidden">
+        <UButton icon="i-lucide-menu" color="neutral" variant="ghost" aria-label="打开菜单" @click="mobileNavOpen = true" />
+        <span class="font-bold text-primary">管理后台</span>
+      </div>
       <slot />
     </main>
+
+    <USlideover v-model:open="mobileNavOpen" title="管理后台" side="right">
+      <template #body>
+        <nav class="flex flex-col gap-1">
+          <UButton
+            v-for="n in nav"
+            :key="n.to"
+            :to="n.to"
+            :icon="n.icon"
+            color="neutral"
+            :variant="isActive(n.to) ? 'soft' : 'ghost'"
+            class="w-full justify-start"
+            @click="mobileNavOpen = false"
+          >
+            {{ n.label }}
+          </UButton>
+        </nav>
+        <div class="mt-4 space-y-1 border-t border-default pt-3">
+          <UButton icon="i-lucide-home" to="/" color="neutral" variant="ghost" class="w-full justify-start" @click="mobileNavOpen = false">回前台</UButton>
+          <UButton icon="i-lucide-log-out" color="error" variant="ghost" class="w-full justify-start" @click="mobileNavOpen = false; logout()">退出登录</UButton>
+        </div>
+      </template>
+    </USlideover>
   </div>
 </template>
