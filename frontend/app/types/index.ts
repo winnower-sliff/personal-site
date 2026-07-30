@@ -63,3 +63,26 @@ export interface Link {
 }
 
 export type SiteConfigMap = Record<string, string>
+
+export interface Comment {
+  id: number
+  targetType: string
+  targetId: number
+  parentId?: number | null
+  nickname: string
+  email: string
+  content: string
+  status: string
+  ip: string
+  createdAt: string
+}
+
+export interface Message {
+  id: number
+  name: string
+  email: string
+  content: string
+  ip: string
+  isRead: boolean
+  createdAt: string
+}

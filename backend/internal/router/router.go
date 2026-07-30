@@ -26,6 +26,8 @@ func New(logger *zap.Logger, cfg *config.Config) *gin.Engine {
 	tagH := handler.NewTagHandler()
 	configH := handler.NewSiteConfigHandler()
 	uploadH := handler.NewUploadHandler()
+	commentH := handler.NewCommentHandler()
+	messageH := handler.NewMessageHandler()
 
 	api := r.Group("/api")
 	{
@@ -39,6 +41,10 @@ func New(logger *zap.Logger, cfg *config.Config) *gin.Engine {
 		api.GET("/categories", categoryH.List)
 		api.GET("/tags", tagH.List)
 		api.GET("/config", configH.GetAll)
+
+		api.POST("/comments", commentH.Create)
+		api.GET("/comments", commentH.List)
+		api.POST("/messages", messageH.Create)
 	}
 
 	adminPost := handler.NewAdminPostHandler()
@@ -85,6 +91,14 @@ func New(logger *zap.Logger, cfg *config.Config) *gin.Engine {
 		admin.DELETE("/tags/:id", adminTag.Delete)
 
 		admin.POST("/upload", uploadH.Upload)
+
+		admin.GET("/comments", commentH.AdminList)
+		admin.PUT("/comments/:id", commentH.Update)
+		admin.DELETE("/comments/:id", commentH.Delete)
+
+		admin.GET("/messages", messageH.AdminList)
+		admin.PUT("/messages/:id", messageH.Update)
+		admin.DELETE("/messages/:id", messageH.Delete)
 	}
 
 	uploadDir := os.Getenv("UPLOAD_DIR")

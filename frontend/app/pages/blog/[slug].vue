@@ -33,5 +33,7 @@ useHead({
 
       <div class="prose prose-primary dark:prose-invert mt-8 max-w-none" v-html="html" />
     </article>
+
+    <Comments target-type="post" :target-id="post.id" />
   </UContainer>
 </template>
