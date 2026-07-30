@@ -2,7 +2,7 @@
 const props = defineProps<{ targetType: string; targetId: number }>()
 const base = useApiBase()
 
-const { data } = await useFetch<ApiResponse<{ list: Comment[] }>>('/comments', {
+const { data, refresh } = await useFetch<ApiResponse<{ list: Comment[] }>>('/comments', {
   baseURL: base,
   query: { targetType: props.targetType, targetId: props.targetId },
 })
@@ -50,7 +50,7 @@ const submit = async () => {
     })
     form.content = ''
     replyTo.value = null
-    alert('评论已提交，审核后将显示')
+    await refresh()
   } catch (e: any) {
     alert(e?.data?.message || '提交失败')
   } finally {

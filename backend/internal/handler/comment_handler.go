@@ -32,7 +32,7 @@ func (h *CommentHandler) Create(c *gin.Context) {
 	cm := model.Comment{
 		TargetType: f.TargetType, TargetID: f.TargetID, ParentID: f.ParentID,
 		Nickname: f.Nickname, Email: f.Email, Content: f.Content,
-		Status: "pending", IP: c.ClientIP(),
+		Status: "approved", IP: c.ClientIP(),
 	}
 	if err := db.DB.Create(&cm).Error; err != nil {
 		response.Fail(c, http.StatusInternalServerError, 500, "提交失败")
