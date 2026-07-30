@@ -28,6 +28,7 @@ func (h *PostHandler) List(c *gin.Context) {
 
 	category := c.Query("category")
 	tag := c.Query("tag")
+	keyword := c.Query("q")
 
 	q := db.DB.Model(&model.Post{}).Where("status = ?", "published")
 	if category != "" {
@@ -35,6 +36,10 @@ func (h *PostHandler) List(c *gin.Context) {
 	}
 	if tag != "" {
 		q = q.Where("id IN (SELECT post_id FROM post_tags WHERE tag_id IN (SELECT id FROM tags WHERE slug = ?))", tag)
+	}
+	if keyword != "" {
+		like := "%" + keyword + "%"
+		q = q.Where("(title LIKE ? OR summary LIKE ? OR content LIKE ?)", like, like, like)
 	}
 
 	var total int64

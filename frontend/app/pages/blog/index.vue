@@ -6,13 +6,21 @@ const router = useRouter()
 const page = ref(Number(route.query.page) || 1)
 const category = computed(() => (route.query.category as string) || '')
 const tag = computed(() => (route.query.tag as string) || '')
+const q = computed(() => (route.query.q as string) || '')
+
+const keyword = ref(q.value)
+const applySearch = useDebounceFn(() => {
+  page.value = 1
+  router.push({ query: { ...route.query, q: keyword.value || undefined, page: undefined } })
+}, 300)
+watch(keyword, () => applySearch())
 
 const { data: catsData } = await useFetch<ApiResponse<{ list: Category[] }>>('/categories', { baseURL: base })
 const { data: tagsData } = await useFetch<ApiResponse<{ list: Tag[] }>>('/tags', { baseURL: base })
 
 const { data: postsData } = await useFetch<ApiResponse<Paginated<Post>>>('/posts', {
   baseURL: base,
-  query: computed(() => ({ page: page.value, size: 10, category: category.value, tag: tag.value })),
+  query: computed(() => ({ page: page.value, size: 10, category: category.value, tag: tag.value, q: q.value || undefined })),
 })
 
 const posts = computed(() => postsData.value?.data.list ?? [])
@@ -39,12 +47,20 @@ useHead({ title: '博客' })
   <UContainer class="py-12">
     <h1 class="text-3xl font-bold text-highlighted">博客</h1>
 
-    <div class="mt-6 flex flex-wrap items-center gap-2">
-      <UButton size="xs" :color="category ? 'neutral' : 'primary'" :variant="category ? 'ghost' : 'soft'" @click="filterCategory('')">全部</UButton>
-      <UButton v-for="c in catsData?.data.list" :key="c.id" size="xs" :color="category === c.slug ? 'primary' : 'neutral'" :variant="category === c.slug ? 'soft' : 'ghost'" @click="filterCategory(c.slug)">{{ c.name }}</UButton>
-    </div>
-    <div v-if="tagsData?.data.list?.length" class="mt-2 flex flex-wrap items-center gap-2">
-      <UButton v-for="t in tagsData.data.list" :key="t.id" size="xs" color="neutral" :variant="tag === t.slug ? 'soft' : 'ghost'" @click="filterTag(t.slug)">#{{ t.name }}</UButton>
+    <div class="mt-6 space-y-3">
+      <UInput
+        v-model="keyword"
+        icon="i-lucide-search"
+        placeholder="搜索文章标题、摘要、正文..."
+        class="w-full max-w-sm"
+      />
+      <div class="flex flex-wrap items-center gap-2">
+        <UButton size="xs" :color="category ? 'neutral' : 'primary'" :variant="category ? 'ghost' : 'soft'" @click="filterCategory('')">全部</UButton>
+        <UButton v-for="c in catsData?.data.list" :key="c.id" size="xs" :color="category === c.slug ? 'primary' : 'neutral'" :variant="category === c.slug ? 'soft' : 'ghost'" @click="filterCategory(c.slug)">{{ c.name }}</UButton>
+      </div>
+      <div v-if="tagsData?.data.list?.length" class="flex flex-wrap items-center gap-2">
+        <UButton v-for="t in tagsData.data.list" :key="t.id" size="xs" color="neutral" :variant="tag === t.slug ? 'soft' : 'ghost'" @click="filterTag(t.slug)">#{{ t.name }}</UButton>
+      </div>
     </div>
 
     <div class="mt-8 space-y-4">
@@ -64,7 +80,7 @@ useHead({ title: '博客' })
           </div>
         </NuxtLink>
       </UCard>
-      <p v-if="!posts.length" class="py-16 text-center text-muted">暂无文章</p>
+      <p v-if="!posts.length" class="py-16 text-center text-muted">{{ q ? '没有找到相关文章' : '暂无文章' }}</p>
     </div>
 
     <div v-if="total > pageSize" class="mt-10 flex justify-center">
