@@ -1,0 +1,87 @@
+# Personal Site 项目说明（给 AI 的项目记忆）
+
+本文件是对全局 `~/.config/opencode/AGENTS.md` 的项目级补充。全局规则仍适用，此处只写本项目特有的上下文、命令与踩坑教训。
+
+## 项目概况
+
+- 全栈个人网站：Nuxt 4 (SSR) + Go Gin + MySQL 8.0，Docker Compose 部署
+- 生产：腾讯云服务器 `49.235.51.123`，**无域名，仅 HTTP**（前端经 nginx 反代 /api 与 /）
+- 仓库：`github.com:winnower-sliff/personal-site.git`，分支 `main`
+- 默认管理员 `admin / admin123`（生产用环境变量 `ADMIN_PASSWORD` 覆盖）
+
+## 关键命令
+
+```powershell
+# 后端验证（国内拉模块必须配代理）
+$env:GOPROXY = "https://goproxy.cn,direct"
+cd backend; go build ./...; go vet ./...
+
+# 前端验证
+cd frontend; npm run build
+
+# 前端 dev：/api 自动代理到本地 8080
+cd frontend; npm run dev
+# 后端 dev
+cd backend; go run ./cmd/api
+```
+
+提交前必须跑 `go build/vet` + `npm run build` 双验证。
+
+## 部署架构（重要，别再走 GitHub Actions SSH）
+
+生产采用 **pull-based 自动部署**，不是 push-based：
+
+- 本地 `git push origin main` → 服务器 cron 每 5 分钟跑 `deploy/auto-deploy.sh`
+- 脚本 `git fetch` 检测到 main 新提交 → `docker compose build --pull` → `up -d` → `nginx -s reload`
+- 部署日志：服务器 `~/auto-deploy.log`
+- `.github/workflows/deploy.yml` 已移除 push 触发，仅留 `workflow_dispatch`（手动基本会失败，勿依赖）
+
+**原因**：GitHub Actions runner 是海外 IP，频繁 SSH 被腾讯云云镜（YunJing，iptables `YJ-FIREWALL-INPUT` 链）动态封禁。所以让服务器主动出站拉 GitHub。
+
+## 踩坑教训（务必避免重犯）
+
+### 1. PowerShell → SSH 传输文件：一律用 base64
+PowerShell 5.1 双引号会破坏 JSON（`\"` 非标准转义）；`Get-Content` 默认按 GBK 读 UTF8 文件 → 中文乱码。经 SSH 改服务器配置文件时：
+```powershell
+$b64 = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($content))
+ssh tencent "echo $b64 | base64 -d | sed 's/\r$//' > /path/file"
+```
+- 服务器配置文件（nginx.conf、脚本等）**注释一律用英文**，中文注释乱码会把后续行吞进注释导致语法错误。
+
+### 2. Docker bind mount 的 inode 陷阱
+`sed -i` / `cp` 会替换文件 inode，而 bind mount 容器内仍指向旧 inode → 改了宿主文件容器看不到。
+- 对策：改 bind mount 文件用 `>` 重定向（保持 inode）；若已用 `sed -i`，`docker restart <容器>` 重新挂载。
+- 排查：对比 `stat -c %i` 宿主 vs `docker exec <c> stat -c %i` 容器内是否一致。
+
+### 3. nginx upstream 在容器环境必须动态解析
+`upstream { server frontend:3000; }` 在 nginx 启动时解析一次并固化，docker compose 重建容器后 IP 漂移 → 502。
+- 对策（已落实在 `deploy/nginx/nginx.conf`）：
+```nginx
+resolver 127.0.0.11 valid=10s ipv6=off;
+location / { set $u frontend:3000; proxy_pass http://$u; ... }
+```
+- `auto-deploy.sh` 每次部署后 `docker exec ps-nginx nginx -s reload`。
+
+### 4. 国内服务器网络限制
+- **Docker Hub 出站不通**：必须配 `/etc/docker/daemon.json` 的 `registry-mirrors: ["https://mirror.ccs.tencentyun.com"]`，否则 `build --pull` 失败。
+- 改 daemon.json 后若 docker 起不来报 "Start request repeated too quickly"：先 `systemctl reset-failed docker` 再 start（systemd 重启限流）。
+
+### 5. Gin 取真实客户端 IP
+经 nginx 代理时 `c.ClientIP()` 默认取 RemoteAddr（代理 IP），导致按 IP 限流失效。需 `r.SetTrustedProxies(nil)` 信任 `X-Forwarded-For`。
+
+### 6. viper 读 []string 的坑
+viper `AutomaticEnv` 对 `[]string` 字段从环境变量读取会失败（string 无法 unmarshal 到 slice）。
+- 对策：结构体字段标 `mapstructure:"-"` 排除自动解码，在 `Load` 里手动 `os.Getenv` + `strings.Split(",")`（见 `config.go` 的 `CorsConfig.Origins`）。
+
+### 7. CI / 部署失败排障路径（gh 未认证时）
+- SSH 服务器手动逐步复现部署脚本，定位失败在 SSH 层还是 build 层。
+- 看 sshd 日志（`journalctl -u ssh` / `/var/log/auth.log`）：若无 CI 来源 IP 记录 = 网络层被拦截（云镜/安全组），而非应用问题。
+- 502 别急着改代码：先对比 `docker inspect <c>` 实际 IP 与 nginx 错误日志里连的 IP 是否一致。
+
+## 项目约定
+
+- 提交信息：Conventional Commits + 中文 subject，如 `feat(content): 归档、标签云与友链页面`
+- 一个提交对应一个逻辑变更，原子可回滚
+- 密码 / token / 密钥走环境变量（`.env` 已 gitignore），绝不入库
+- 前端页面用 Nuxt UI 语义色（`text-muted` / `text-highlighted` / `border-default` / `bg-elevated`），评论等用户输入用 `{{ }}` 文本插值防 XSS
+- 后端写接口（login/comments/messages）已接 IP 限流，新增公开写接口记得加 `middleware.RateLimit`
