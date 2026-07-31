@@ -3,7 +3,10 @@ const route = useRoute()
 const links = [
   { label: '首页', to: '/' },
   { label: '博客', to: '/blog' },
+  { label: '归档', to: '/archive' },
+  { label: '标签', to: '/tags' },
   { label: '项目', to: '/projects' },
+  { label: '友链', to: '/links' },
   { label: '关于', to: '/about' },
 ]
 

@@ -23,6 +23,15 @@ export interface Tag {
   id: number
   name: string
   slug: string
+  count?: number
+}
+
+export interface ArchiveItem {
+  id: number
+  title: string
+  slug: string
+  publishedAt: string
+  category: string
 }
 
 export interface Post {

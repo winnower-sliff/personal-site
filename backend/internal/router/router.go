@@ -37,6 +37,7 @@ func New(logger *zap.Logger, cfg *config.Config) *gin.Engine {
 
 		api.GET("/posts", postH.List)
 		api.GET("/posts/:slug", postH.GetBySlug)
+		api.GET("/archive", postH.Archive)
 		api.GET("/projects", projectH.List)
 		api.GET("/links", linkH.List)
 		api.GET("/categories", categoryH.List)

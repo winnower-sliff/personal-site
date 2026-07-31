@@ -3,6 +3,7 @@ package handler
 import (
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -66,4 +67,25 @@ func (h *PostHandler) GetBySlug(c *gin.Context) {
 	}
 	db.DB.Model(&post).UpdateColumn("views", gorm.Expr("views + 1"))
 	response.OK(c, post)
+}
+
+func (h *PostHandler) Archive(c *gin.Context) {
+	type archiveItem struct {
+		ID          uint       `json:"id"`
+		Title       string     `json:"title"`
+		Slug        string     `json:"slug"`
+		PublishedAt *time.Time `json:"publishedAt"`
+		Category    string     `json:"category"`
+	}
+	var items []archiveItem
+	if err := db.DB.Table("posts").
+		Select("posts.id, posts.title, posts.slug, posts.published_at, categories.name AS category").
+		Joins("LEFT JOIN categories ON categories.id = posts.category_id").
+		Where("posts.status = ?", "published").
+		Order("posts.published_at DESC, posts.id DESC").
+		Scan(&items).Error; err != nil {
+		response.Fail(c, http.StatusInternalServerError, 500, "查询失败")
+		return
+	}
+	response.OK(c, gin.H{"list": items})
 }
