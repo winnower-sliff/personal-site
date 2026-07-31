@@ -30,4 +30,6 @@ cd deploy
 docker compose --env-file .env build --pull >> "$LOG" 2>&1
 docker compose --env-file .env up -d --remove-orphans >> "$LOG" 2>&1
 docker image prune -f >> "$LOG" 2>&1
+# Reload nginx to refresh upstream DNS after containers may have been recreated
+docker exec ps-nginx nginx -s reload >> "$LOG" 2>&1 || true
 echo "[$(date '+%F %T')] deploy done: $REMOTE" >> "$LOG"
