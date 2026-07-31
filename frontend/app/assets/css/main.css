@@ -2,3 +2,19 @@
 @import "@nuxt/ui";
 @plugin "@tailwindcss/typography";
 @import "highlight.js/styles/github-dark.css";
+
+:root {
+  --term-gold: #d99017;
+  --term-gold-br: #f0b429;
+  --term-brown: #5f3d1a;
+  --term-brown-soft: #9a7348;
+  --term-line: #e6cf9f;
+  --term-red: #c0392b;
+  --term-red-br: #e74c3c;
+  --term-glass: rgba(255, 250, 238, 0.82);
+  --term-font: 'Share Tech Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+  --term-display: 'VT323', 'Share Tech Mono', monospace;
+}
+
+.font-term { font-family: var(--term-font); }
+.font-term-display { font-family: var(--term-display); }
