@@ -38,11 +38,12 @@ func New(logger *zap.Logger, cfg *config.Config) *gin.Engine {
 		api.GET("/posts", postH.List)
 		api.GET("/posts/:slug", postH.GetBySlug)
 		api.GET("/archive", postH.Archive)
+		api.GET("/blog/bootstrap", middleware.Cache(60), postH.Bootstrap)
 		api.GET("/projects", projectH.List)
 		api.GET("/links", linkH.List)
 		api.GET("/categories", categoryH.List)
 		api.GET("/tags", tagH.List)
-		api.GET("/config", configH.GetAll)
+		api.GET("/config", middleware.Cache(60), configH.GetAll)
 
 		api.POST("/comments", middleware.RateLimit(5.0/60, 5), commentH.Create)
 		api.GET("/comments", commentH.List)

@@ -65,27 +65,75 @@ func (h *PostHandler) GetBySlug(c *gin.Context) {
 		response.Fail(c, http.StatusNotFound, 404, "文章不存在")
 		return
 	}
-	db.DB.Model(&post).UpdateColumn("views", gorm.Expr("views + 1"))
+	// View count is best-effort and non-critical; fire-and-forget so it never
+	// blocks the SSR response. A recover guards the goroutine against panics.
+	go func(id uint) {
+		defer func() { _ = recover() }()
+		db.DB.Model(&model.Post{}).Where("id = ?", id).UpdateColumn("views", gorm.Expr("views + 1"))
+	}(post.ID)
 	response.OK(c, post)
 }
 
 func (h *PostHandler) Archive(c *gin.Context) {
-	type archiveItem struct {
-		ID          uint       `json:"id"`
-		Title       string     `json:"title"`
-		Slug        string     `json:"slug"`
-		PublishedAt *time.Time `json:"publishedAt"`
-		Category    string     `json:"category"`
-	}
-	var items []archiveItem
-	if err := db.DB.Table("posts").
-		Select("posts.id, posts.title, posts.slug, posts.published_at, categories.name AS category").
-		Joins("LEFT JOIN categories ON categories.id = posts.category_id").
-		Where("posts.status = ?", "published").
-		Order("posts.published_at DESC, posts.id DESC").
-		Scan(&items).Error; err != nil {
+	items, err := h.queryArchive()
+	if err != nil {
 		response.Fail(c, http.StatusInternalServerError, 500, "查询失败")
 		return
 	}
 	response.OK(c, gin.H{"list": items})
+}
+
+type archiveItem struct {
+	ID          uint       `json:"id"`
+	Title       string     `json:"title"`
+	Slug        string     `json:"slug"`
+	PublishedAt *time.Time `json:"publishedAt"`
+	Category    string     `json:"category"`
+}
+
+func (h *PostHandler) queryArchive() ([]archiveItem, error) {
+	var items []archiveItem
+	err := db.DB.Table("posts").
+		Select("posts.id, posts.title, posts.slug, posts.published_at, categories.name AS category").
+		Joins("LEFT JOIN categories ON categories.id = posts.category_id").
+		Where("posts.status = ?", "published").
+		Order("posts.published_at DESC, posts.id DESC").
+		Scan(&items).Error
+	return items, err
+}
+
+// Bootstrap returns categories + tags + archive in one shot, used by blog list
+// and post detail pages to cut SSR RTTs.
+func (h *PostHandler) Bootstrap(c *gin.Context) {
+	var categories []model.Category
+	if err := db.DB.Order("sort ASC, id ASC").Find(&categories).Error; err != nil {
+		response.Fail(c, http.StatusInternalServerError, 500, "查询失败")
+		return
+	}
+
+	type tagWithCount struct {
+		model.Tag
+		Count int64 `json:"count" gorm:"column:count"`
+	}
+	var tags []tagWithCount
+	sub := "(SELECT COUNT(*) FROM post_tags pt JOIN posts p ON p.id = pt.post_id WHERE pt.tag_id = tags.id AND p.status = 'published')"
+	if err := db.DB.Model(&model.Tag{}).
+		Select("tags.*, " + sub + " AS count").
+		Order("count DESC, tags.id ASC").
+		Find(&tags).Error; err != nil {
+		response.Fail(c, http.StatusInternalServerError, 500, "查询失败")
+		return
+	}
+
+	archive, err := h.queryArchive()
+	if err != nil {
+		response.Fail(c, http.StatusInternalServerError, 500, "查询失败")
+		return
+	}
+
+	response.OK(c, gin.H{
+		"categories": categories,
+		"tags":       tags,
+		"archive":    archive,
+	})
 }
