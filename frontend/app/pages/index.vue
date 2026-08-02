@@ -1,9 +1,6 @@
 <script setup lang="ts">
-const base = useApiBase()
 const router = useRouter()
-const { data: configData } = await useFetch<ApiResponse<SiteConfigMap>>('/config', { baseURL: base })
-
-const config = computed(() => configData.value?.data ?? {})
+const config = useSiteConfig()
 
 const keyword = ref('')
 const goSearch = () => {

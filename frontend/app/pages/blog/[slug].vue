@@ -31,10 +31,10 @@ onMounted(() => {
 })
 onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 
-// 上下篇（复用归档数据，客户端推断）
-const { data: archiveData } = await useFetch<ApiResponse<{ list: ArchiveItem[] }>>('/archive', { baseURL: base })
+// 上下篇（复用全站共享归档数据，客户端推断）—— 不阻塞首屏
+const archiveList = useArchive()
 const neighbors = computed(() => {
-  const list = archiveData.value?.data.list ?? []
+  const list = archiveList.value
   const idx = list.findIndex((p) => p.slug === slug)
   return {
     prev: idx >= 0 && idx < list.length - 1 ? list[idx + 1] : null,

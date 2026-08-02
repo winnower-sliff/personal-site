@@ -15,9 +15,7 @@ const applySearch = useDebounceFn(() => {
   router.push({ query: { ...route.query, q: keyword.value || undefined, page: undefined } })
 }, 300)
 watch(keyword, () => applySearch())
-
-const { data: catsData } = await useFetch<ApiResponse<{ list: Category[] }>>('/categories', { baseURL: base })
-const { data: tagsData } = await useFetch<ApiResponse<{ list: Tag[] }>>('/tags', { baseURL: base })
+const { categories: catsData, tags: tagsData, archive } = useBlogMeta()
 
 const { data: postsData } = await useFetch<ApiResponse<Paginated<Post>>>('/posts', {
   baseURL: base,
@@ -28,9 +26,8 @@ const posts = computed(() => postsData.value?.data.list ?? [])
 const total = computed(() => postsData.value?.data.total ?? 0)
 const pageSize = 10
 
-const { data: archiveData } = await useFetch<ApiResponse<{ list: ArchiveItem[] }>>('/archive', { baseURL: base })
 const archiveGroups = computed(() => {
-  const items = archiveData.value?.data.list ?? []
+  const items = archive.value
   const map = new Map<number, ArchiveItem[]>()
   for (const p of items) {
     const year = p.publishedAt ? new Date(p.publishedAt).getFullYear() : 0
@@ -102,11 +99,11 @@ useHead({ title: '文章' })
           />
         </div>
 
-        <div v-if="catsData?.data.list?.length" class="chip-row">
+        <div v-if="catsData.length" class="chip-row">
           <span class="row-label font-term">category ›</span>
           <button class="chip-filter" :class="{ on: !category }" @click="filterCategory('')">全部</button>
           <button
-            v-for="c in catsData.data.list"
+            v-for="c in catsData"
             :key="c.id"
             class="chip-filter"
             :class="{ on: category === c.slug }"
@@ -114,10 +111,10 @@ useHead({ title: '文章' })
           >{{ c.name }}</button>
         </div>
 
-        <div v-if="tagsData?.data.list?.length" class="chip-row">
+        <div v-if="tagsData.length" class="chip-row">
           <span class="row-label font-term">tags ›</span>
           <button
-            v-for="t in tagsData.data.list"
+            v-for="t in tagsData"
             :key="t.id"
             class="chip-filter tag"
             :class="{ on: tag === t.slug }"

@@ -1,10 +1,9 @@
 <script setup lang="ts">
 const base = useApiBase()
-const { data: projectsData } = await useFetch<ApiResponse<{ list: Project[] }>>('/projects', { baseURL: base })
-const { data: configData } = await useFetch<ApiResponse<SiteConfigMap>>('/config', { baseURL: base })
+const { data: projectsData } = useFetch<ApiResponse<{ list: Project[] }>>('/projects', { baseURL: base })
+const config = useSiteConfig()
 
 const projects = computed(() => projectsData.value?.data.list ?? [])
-const config = computed(() => configData.value?.data ?? {})
 
 const msgOpen = ref(false)
 const form = reactive({ name: '', email: '', content: '' })
