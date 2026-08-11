@@ -82,9 +82,9 @@ viper `AutomaticEnv` 对 `[]string` 字段从环境变量读取会失败（strin
 
 - 路由 `/console`：与主站完全隔离（`definePageMeta({ layout: false })`），伪装成冷酷的"系统授权终端"，无导航/背景图，`meta robots: noindex`
 - **纯前端伪装，无任何后端鉴权**：密码常量硬编码在 `frontend/app/pages/console.vue`（`CODE`），校验就是字符串比较；输入正确后在**同一 URL** 内三态切换（locked → granted → playing），不跳转
-- 视频由 nginx 直吐静态文件：宿主 `deploy/media/` → 容器 `/usr/share/nginx/static/media` → 访问 `/static/media/index.mp4`（复用已有 `/static/` location，**nginx.conf 无需改动**）；docker-compose 的 nginx 服务挂了 `./media` bind mount
+- 视频由 nginx 直吐静态文件：宿主 `deploy/media/index.mp4` → 容器 `/usr/share/nginx/static/media/index.mp4`。**访问用伪装端点 `/console/prefetch`**（`location = /console/prefetch { try_files /index.mp4 =404; }`，见 nginx.conf），**不要**直接用 `/static/media/index.mp4`——原因：Clash 等代理的"视频/媒体"规则会按 `.mp4` 扩展名把后者分流到无法连国内服务器的代理节点（502），伪装成无扩展名路径可绕过、走 GEOIP 直连
 - 视频不入库：`.gitignore` 忽略 `deploy/media/*`（保留 `.gitkeep`）。部署时把视频重命名为 `index.mp4` 放入服务器 `deploy/media/`
-- 换密码/视频文件名：改 `console.vue` 里的 `CODE` / `VIDEO_SRC` 常量即可
+- 换密码：改 `console.vue` 里的 `CODE` 常量；换视频：把新文件重命名 `index.mp4` 覆盖 `deploy/media/index.mp4`（nginx alias 已写死该文件名，无需改代码）
 - 与主站之间无任何跳转/链接，彼此独立
 
 ## 项目约定

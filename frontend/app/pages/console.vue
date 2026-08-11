@@ -10,7 +10,7 @@ useHead({
 })
 
 const CODE = 'zQ7xK2mR9vL4'
-const VIDEO_SRC = '/static/media/index.mp4'
+const VIDEO_SRC = '/console/prefetch'
 
 const input = ref('')
 const phase = ref<'locked' | 'granted' | 'playing'>('locked')
