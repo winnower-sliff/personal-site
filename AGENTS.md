@@ -45,7 +45,7 @@ cd frontend; npm run build
 
 - **手动部署（主）**：本地 `git push origin main` 后，opencode SSH 跑 `bash ~/personal-site/deploy/auto-deploy.sh`，立即生效（标准流程见下）
 - **cron 兜底（保留）**：服务器 crontab `*/5 * * * *` 跑同一脚本，main 有新提交时自动同步，防手动遗漏
-- `deploy/auto-deploy.sh` 逻辑：`git fetch` 比较 HEAD 与 origin/main → 不同则 `reset --hard` → `docker compose build --pull` → `up -d` → **`up -d --force-recreate nginx`**（见踩坑 #2，nginx.conf 是 bind mount，git reset 改 inode）→ `nginx -s reload`；HEAD 已等于 origin/main 时直接 skip
+- `deploy/auto-deploy.sh` 逻辑：`git fetch` 比较 HEAD 与 origin/main → 不同则 `reset --hard` → `docker compose build --pull` → `up -d` → **`up -d --force-recreate nginx`**（nginx.conf 是 bind mount，git reset 改 inode，详见全局 skill `docker-bind-mount-inode`）→ `nginx -s reload`；HEAD 已等于 origin/main 时直接 skip
 - 部署日志：服务器 `~/auto-deploy.log`
 
 **不再用 GitHub Actions**：runner 是海外 IP，频繁 SSH 被腾讯云云镜（YunJing，iptables `YJ-FIREWALL-INPUT` 链）动态封禁；`.github/workflows/deploy.yml` 已删除。
@@ -62,6 +62,12 @@ cd frontend; npm run build
 
 ## 踩坑教训（务必避免重犯）
 
+> 跨项目通用的环境/工具链坑已抽到全局 skill（按症状触发自动加载，见全局 AGENTS.md「知识拆分约定」），下面只列本项目特有的。已抽走的索引：
+> - Docker bind mount 改文件容器看不到 / nginx.conf 改了不生效 → 全局 skill `docker-bind-mount-inode`
+> - nginx 502 / upstream IP 漂移 → 全局 skill `nginx-docker-upstream-dns`
+> - Git Bash 把 Windows 路径误转 → 全局 skill `gitbash-msys-path-conv`
+> - dev server 退到 3001 / 端口僵尸 → 全局 skill `dev-server-port-zombie`
+
 ### 1. PowerShell → SSH 传输文件：一律用 base64
 
 > ⚠ **PowerShell 专属**。当前默认 shell 已切到 Git Bash，常规 SSH 文件传输用 bash 原生单/双引号即可；仅当内容含极复杂引号或特殊字符时才需 base64 兜底（bash 自带 `/usr/bin/base64`）。
@@ -73,49 +79,21 @@ ssh tencent "echo $b64 | base64 -d | sed 's/\r$//' > /path/file"
 ```
 - 服务器配置文件（nginx.conf、脚本等）**注释一律用英文**，中文注释乱码会把后续行吞进注释导致语法错误。
 
-### 2. Docker bind mount 的 inode 陷阱
-`sed -i` / `cp` 会替换文件 inode，而 bind mount 容器内仍指向旧 inode → 改了宿主文件容器看不到。
-- 对策：改 bind mount 文件用 `>` 重定向（保持 inode）；若已用 `sed -i`，`docker restart <容器>` 重新挂载。
-- 排查：对比 `stat -c %i` 宿主 vs `docker exec <c> stat -c %i` 容器内是否一致。
-
-### 3. nginx upstream 在容器环境必须动态解析
-`upstream { server frontend:3000; }` 在 nginx 启动时解析一次并固化，docker compose 重建容器后 IP 漂移 → 502。
-- 对策（已落实在 `deploy/nginx/nginx.conf`）：
-```nginx
-resolver 127.0.0.11 valid=10s ipv6=off;
-location / { set $u frontend:3000; proxy_pass http://$u; ... }
-```
-- `auto-deploy.sh` 每次部署后 `up -d --force-recreate nginx` + `nginx -s reload`（force-recreate 同时解决踩坑 #2 的 bind mount inode）。
-
-### 4. 国内服务器网络限制
+### 2. 国内服务器网络限制
 - **Docker Hub 出站不通**：必须配 `/etc/docker/daemon.json` 的 `registry-mirrors: ["https://mirror.ccs.tencentyun.com"]`，否则 `build --pull` 失败。
 - 改 daemon.json 后若 docker 起不来报 "Start request repeated too quickly"：先 `systemctl reset-failed docker` 再 start（systemd 重启限流）。
 
-### 5. Gin 取真实客户端 IP
+### 3. Gin 取真实客户端 IP
 经 nginx 代理时 `c.ClientIP()` 默认取 RemoteAddr（代理 IP），导致按 IP 限流失效。需 `r.SetTrustedProxies(nil)` 信任 `X-Forwarded-For`。
 
-### 6. viper 读 []string 的坑
+### 4. viper 读 []string 的坑
 viper `AutomaticEnv` 对 `[]string` 字段从环境变量读取会失败（string 无法 unmarshal 到 slice）。
 - 对策：结构体字段标 `mapstructure:"-"` 排除自动解码，在 `Load` 里手动 `os.Getenv` + `strings.Split(",")`（见 `config.go` 的 `CorsConfig.Origins`）。
 
-### 7. 部署 / 502 排障
+### 5. 部署 / 502 排障
 - 部署失败：SSH 服务器手动 `bash deploy/auto-deploy.sh` 复现，看 `~/auto-deploy.log` 定位是 build 层还是运行层。
-- 改了 nginx.conf 却没生效：八成是踩坑 #2（bind mount inode），`docker restart ps-nginx` 重新挂载。
-- 502 别急着改代码：对比 `docker inspect <c>` 实际 IP 与 nginx 错误日志里连的 IP 是否一致（upstream IP 漂移，见踩坑 #3）。
-
-### 8. Git Bash (MSYS) 路径自动转换
-bash 会把 `E:\foo` 自动转成 `/e/foo`（多数情况下方便）。但向 Windows 原生工具（docker、explorer 等）传参时若被误转：
-- 临时加前缀 `MSYS_NO_PATHCONV=1`（如 `MSYS_NO_PATHCONV=1 docker run -v E:\path ...`）
-- 或显式用 Windows 风格路径并加引号
-- 排查：路径含 `:` 的参数最易被误转，看到工具报"找不到路径"先怀疑这个
-
-### 9. dev server 端口僵尸（3000 被旧实例占用）
-`npm run dev` 经 `cmd /c` 启动，`taskkill /T /F /PID <cmd的pid>` 偶尔杀不掉其拉起的 node 子进程，残留 dev 会静默占住 3000；下一次 dev 退到 3001，而测试仍打 3000 → 全 404 但看起来"server up"。
-- 启 dev 前若 3000 已被占，先清理（PowerShell）：
-  ```powershell
-  Get-NetTCPConnection -LocalPort 3000 -State Listen | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
-  ```
-- 排查：dev 日志出现 `get-port ... Using alternative port 3001` 立刻警觉；别只信轮询到的"server up"，以 dev 日志里的实际端口为准。
+- 改了 nginx.conf 却没生效：八成是 bind mount inode 问题，见全局 skill `docker-bind-mount-inode`；应急 `docker restart ps-nginx` 重新挂载。
+- 502 别急着改代码：对比 `docker inspect <c>` 实际 IP 与 nginx 错误日志里连的 IP 是否一致（upstream IP 漂移，见全局 skill `nginx-docker-upstream-dns`）。
 
 ## 独立功能：/console（爱情公寓梗致敬页，与主站隔离）
 
