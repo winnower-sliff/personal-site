@@ -18,7 +18,12 @@ import (
 var DB *gorm.DB
 
 func Init(cfg *config.Config, log *zap.Logger) error {
+	// In debug mode log every SQL statement (handy locally); in release only
+	// surface slow queries and errors to keep the log clean.
 	level := logger.Warn
+	if cfg.App.Mode != "release" {
+		level = logger.Info
+	}
 
 	d, err := gorm.Open(mysql.Open(cfg.Database.DSN()), &gorm.Config{
 		Logger: logger.Default.LogMode(level),

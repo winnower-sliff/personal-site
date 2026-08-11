@@ -4,18 +4,21 @@ import (
 	"os"
 
 	"github.com/gin-gonic/gin"
-	"go.uber.org/zap"
 
 	"personal-site/internal/config"
 	"personal-site/internal/handler"
 	"personal-site/internal/middleware"
 )
 
-func New(logger *zap.Logger, cfg *config.Config) *gin.Engine {
+func New(cfg *config.Config) *gin.Engine {
 	r := gin.New()
 	r.SetTrustedProxies(nil)
-	r.Use(gin.Recovery())
-	r.Use(middleware.Logger(logger))
+	// Order matters: RequestID first so every subsequent middleware/handler
+	// can log with a request_id; Recovery wraps the stack to catch panics;
+	// Logger records the access line once the request completes.
+	r.Use(middleware.RequestID())
+	r.Use(middleware.Recovery())
+	r.Use(middleware.Logger())
 	r.Use(middleware.CORS(cfg.Cors.Origins))
 
 	health := handler.NewHealthHandler()
