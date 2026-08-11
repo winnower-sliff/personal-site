@@ -27,16 +27,26 @@ cd backend; go run ./cmd/api
 
 提交前必须跑 `go build/vet` + `npm run build` 双验证。
 
-## 部署架构（重要，别再走 GitHub Actions SSH）
+## 部署（opencode SSH 手动部署为主 + cron 兜底）
 
-生产采用 **pull-based 自动部署**，不是 push-based：
+生产部署**主要靠 opencode SSH 手动触发**，cron 作为安全网保留：
 
-- 本地 `git push origin main` → 服务器 cron 每 5 分钟跑 `deploy/auto-deploy.sh`
-- 脚本 `git fetch` 检测到 main 新提交 → `docker compose build --pull` → `up -d` → `nginx -s reload`
+- **手动部署（主）**：本地 `git push origin main` 后，opencode SSH 跑 `bash ~/personal-site/deploy/auto-deploy.sh`，立即生效（标准流程见下）
+- **cron 兜底（保留）**：服务器 crontab `*/5 * * * *` 跑同一脚本，main 有新提交时自动同步，防手动遗漏
+- `deploy/auto-deploy.sh` 逻辑：`git fetch` 比较 HEAD 与 origin/main → 不同则 `reset --hard` → `docker compose build --pull` → `up -d` → **`up -d --force-recreate nginx`**（见踩坑 #2，nginx.conf 是 bind mount，git reset 改 inode）→ `nginx -s reload`；HEAD 已等于 origin/main 时直接 skip
 - 部署日志：服务器 `~/auto-deploy.log`
-- `.github/workflows/deploy.yml` 已移除 push 触发，仅留 `workflow_dispatch`（手动基本会失败，勿依赖）
 
-**原因**：GitHub Actions runner 是海外 IP，频繁 SSH 被腾讯云云镜（YunJing，iptables `YJ-FIREWALL-INPUT` 链）动态封禁。所以让服务器主动出站拉 GitHub。
+**不再用 GitHub Actions**：runner 是海外 IP，频繁 SSH 被腾讯云云镜（YunJing，iptables `YJ-FIREWALL-INPUT` 链）动态封禁；`.github/workflows/deploy.yml` 已删除。
+
+### 手动部署标准流程（opencode 照做）
+
+1. 本地验证 + commit + `git push origin main`
+2. SSH 跑部署脚本（立即部署，不等 cron）：
+   ```powershell
+   ssh tencent "bash ~/personal-site/deploy/auto-deploy.sh && tail -5 ~/auto-deploy.log"
+   ```
+3. **大文件单独 scp**（gitignore 的，如 `deploy/media/index.mp4`）：`scp deploy/media/index.mp4 tencent:~/personal-site/deploy/media/`
+4. 验证：`curl -I http://49.235.51.123/` + `ssh tencent "docker ps --format '{{.Names}}|{{.Status}}'"`
 
 ## 踩坑教训（务必避免重犯）
 
@@ -60,7 +70,7 @@ ssh tencent "echo $b64 | base64 -d | sed 's/\r$//' > /path/file"
 resolver 127.0.0.11 valid=10s ipv6=off;
 location / { set $u frontend:3000; proxy_pass http://$u; ... }
 ```
-- `auto-deploy.sh` 每次部署后 `docker exec ps-nginx nginx -s reload`。
+- `auto-deploy.sh` 每次部署后 `up -d --force-recreate nginx` + `nginx -s reload`（force-recreate 同时解决踩坑 #2 的 bind mount inode）。
 
 ### 4. 国内服务器网络限制
 - **Docker Hub 出站不通**：必须配 `/etc/docker/daemon.json` 的 `registry-mirrors: ["https://mirror.ccs.tencentyun.com"]`，否则 `build --pull` 失败。
@@ -73,10 +83,10 @@ location / { set $u frontend:3000; proxy_pass http://$u; ... }
 viper `AutomaticEnv` 对 `[]string` 字段从环境变量读取会失败（string 无法 unmarshal 到 slice）。
 - 对策：结构体字段标 `mapstructure:"-"` 排除自动解码，在 `Load` 里手动 `os.Getenv` + `strings.Split(",")`（见 `config.go` 的 `CorsConfig.Origins`）。
 
-### 7. CI / 部署失败排障路径（gh 未认证时）
-- SSH 服务器手动逐步复现部署脚本，定位失败在 SSH 层还是 build 层。
-- 看 sshd 日志（`journalctl -u ssh` / `/var/log/auth.log`）：若无 CI 来源 IP 记录 = 网络层被拦截（云镜/安全组），而非应用问题。
-- 502 别急着改代码：先对比 `docker inspect <c>` 实际 IP 与 nginx 错误日志里连的 IP 是否一致。
+### 7. 部署 / 502 排障
+- 部署失败：SSH 服务器手动 `bash deploy/auto-deploy.sh` 复现，看 `~/auto-deploy.log` 定位是 build 层还是运行层。
+- 改了 nginx.conf 却没生效：八成是踩坑 #2（bind mount inode），`docker restart ps-nginx` 重新挂载。
+- 502 别急着改代码：对比 `docker inspect <c>` 实际 IP 与 nginx 错误日志里连的 IP 是否一致（upstream IP 漂移，见踩坑 #3）。
 
 ## 独立功能：/console（伪装访问页）
 

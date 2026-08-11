@@ -1,6 +1,6 @@
 # Personal Site
 
-基于 Nuxt 4 + Go Gin + MySQL 的个人网站（SSR + 全栈），Docker Compose 一键部署，GitHub Actions 自动发布到腾讯云。
+基于 Nuxt 4 + Go Gin + MySQL 的个人网站（SSR + 全栈），Docker Compose 部署，opencode SSH 手动发布到腾讯云。
 
 ## 技术栈
 
@@ -9,7 +9,7 @@
 | 前端 | Nuxt 4 (SSR) · Nuxt UI v4 · Tailwind CSS v4 · VueUse · markdown-it · highlight.js |
 | 后端 | Go · Gin · GORM · JWT · Zap · Viper |
 | 数据库 | MySQL 8.0 |
-| 部署 | Docker Compose · Nginx · GitHub Actions |
+| 部署 | Docker Compose · Nginx · opencode SSH |
 
 ## 目录结构
 
@@ -19,12 +19,12 @@
 ├── backend/           # Go Gin 后端
 │   ├── cmd/api/       # 入口
 │   └── internal/      # config / db / model / handler / middleware / router / pkg
-├── deploy/            # 部署编排
-│   ├── docker-compose.yml
-│   ├── nginx/nginx.conf
-│   ├── mysql/init.sql
-│   └── .env.example
-└── .github/workflows/ # CI/CD
+└── deploy/            # 部署编排
+    ├── docker-compose.yml
+    ├── nginx/nginx.conf
+    ├── mysql/init.sql
+    ├── auto-deploy.sh # 部署脚本（手动 / cron 触发）
+    └── .env.example
 ```
 
 ## 功能模块
@@ -93,38 +93,35 @@ docker compose --env-file .env down            # 停止
 docker compose --env-file .env down -v         # 停止并删除数据卷（⚠️ 清空数据库）
 ```
 
-## CI/CD 自动部署
+## 部署
 
-推送到 `main` 分支后，GitHub Actions 通过 SSH 在服务器执行 `git pull` → `docker compose build` → `up -d`（见 `.github/workflows/deploy.yml`）。
+生产部署以 **opencode SSH 手动触发** 为主，cron 作为安全网兜底（不再用 GitHub Actions——runner IP 会被腾讯云云镜封禁）。
 
-在仓库 **Settings → Secrets and variables → Actions** 配置：
-
-| Secret | 说明 |
-|---|---|
-| `SERVER_HOST` | 服务器公网 IP |
-| `SERVER_USER` | SSH 登录用户 |
-| `SERVER_SSH_KEY` | SSH 私钥（对应服务器 `~/.ssh/authorized_keys`） |
-| `SERVER_PORT` | SSH 端口（一般 22） |
-| `DEPLOY_PATH` | 服务器项目路径（如 `/opt/personal-site`） |
+- **手动部署**：本地 `git push origin main` 后，SSH 服务器执行部署脚本：
+  ```bash
+  bash ~/personal-site/deploy/auto-deploy.sh
+  ```
+  脚本会 `git fetch` 检测 main 新提交 → `reset --hard` → `docker compose build --pull` → `up -d` → `--force-recreate nginx`（bind mount 配置生效）→ `nginx -s reload`。
+- **cron 兜底**：服务器 crontab `*/5 * * * *` 跑同一脚本，main 有新提交时自动同步，防手动遗漏。
+- 部署日志：`~/auto-deploy.log`。
 
 ### 服务器首次初始化
 
 ```bash
 # 1. 安装 Docker 与 Docker Compose，并配置镜像加速（见上）
 # 2. 克隆仓库
-git clone <repo-url> /opt/personal-site
-cd /opt/personal-site/deploy
+git clone <repo-url> ~/personal-site
+cd ~/personal-site/deploy
 cp .env.example .env && vim .env          # 设置密码、SITE_URL、NGINX_PORT=80
-# 3. 本地生成 SSH 密钥，公钥追加到服务器 ~/.ssh/authorized_keys，私钥填入 GitHub Secrets
-# 4. 首次部署
+# 3. 首次部署
 docker compose --env-file .env up -d --build
+# 4. （可选）配置 cron 兜底：crontab -e 加入下面一行
+#    */5 * * * * /home/ubuntu/personal-site/deploy/auto-deploy.sh
 ```
-
-之后每次 `git push origin main` 自动更新。
 
 ## 当前进度
 
-- [x] 项目骨架（前后端 + 部署 + CI）
+- [x] 项目骨架（前后端 + 部署）
 - [x] 数据库设计与后端 API（GORM 模型 / JWT 认证）
 - [x] 前端核心页面（首页 / 博客 / 项目 / 关于）
 - [x] 后台管理系统（登录 / CRUD / 仪表盘 / 设置）
