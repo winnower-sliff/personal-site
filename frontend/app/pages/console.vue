@@ -159,6 +159,7 @@ const reset = () => {
         >
           你的浏览器不支持视频播放。
         </video>
+        <h2 class="player-title">老母猪排队跳进臭水沟</h2>
         <p class="player-meta">// payload decrypted · stream via ZQ-7 · session authorized</p>
       </div>
     </main>
@@ -388,6 +389,13 @@ const reset = () => {
   border: 1px solid #1a1a1a;
   border-radius: 2px;
   box-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
+}
+.player-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #9a9a9a;
+  letter-spacing: 0.02em;
 }
 .player-meta {
   font-size: 0.72rem;
