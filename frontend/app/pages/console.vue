@@ -149,6 +149,7 @@ const reset = () => {
       </header>
 
       <div class="player-wrap">
+        <h2 class="player-title">老母猪排队跳进臭水沟</h2>
         <video
           :src="VIDEO_SRC"
           class="player"
@@ -159,7 +160,6 @@ const reset = () => {
         >
           你的浏览器不支持视频播放。
         </video>
-        <h2 class="player-title">老母猪排队跳进臭水沟</h2>
         <p class="player-meta">// payload decrypted · stream via ZQ-7 · session authorized</p>
       </div>
     </main>
