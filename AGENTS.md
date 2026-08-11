@@ -109,6 +109,14 @@ bash 会把 `E:\foo` 自动转成 `/e/foo`（多数情况下方便）。但向 W
 - 或显式用 Windows 风格路径并加引号
 - 排查：路径含 `:` 的参数最易被误转，看到工具报"找不到路径"先怀疑这个
 
+### 9. dev server 端口僵尸（3000 被旧实例占用）
+`npm run dev` 经 `cmd /c` 启动，`taskkill /T /F /PID <cmd的pid>` 偶尔杀不掉其拉起的 node 子进程，残留 dev 会静默占住 3000；下一次 dev 退到 3001，而测试仍打 3000 → 全 404 但看起来"server up"。
+- 启 dev 前若 3000 已被占，先清理（PowerShell）：
+  ```powershell
+  Get-NetTCPConnection -LocalPort 3000 -State Listen | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
+  ```
+- 排查：dev 日志出现 `get-port ... Using alternative port 3001` 立刻警觉；别只信轮询到的"server up"，以 dev 日志里的实际端口为准。
+
 ## 独立功能：/console（爱情公寓梗致敬页，与主站隔离）
 
 - 路由 `/console`：纯前端伪装页，输入密码后播放「老母猪排队跳进臭水沟」恶搞视频，致敬《爱情公寓》第一季吕子乔骗陆展博登录网址的整人桥段
