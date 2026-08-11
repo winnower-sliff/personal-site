@@ -11,21 +11,33 @@
 
 ## 关键命令
 
-```powershell
+默认 shell 为 Git Bash（全局 `opencode.jsonc` 已配置）。
+
+```bash
 # 后端验证（国内拉模块必须配代理）
-$env:GOPROXY = "https://goproxy.cn,direct"
-cd backend; go build ./...; go vet ./...
+export GOPROXY=https://goproxy.cn,direct
+cd backend && go build ./... && go vet ./...
 
 # 前端验证
-cd frontend; npm run build
+cd frontend && npm run build
 
 # 前端 dev：/api 自动代理到本地 8080
-cd frontend; npm run dev
+cd frontend && npm run dev
 # 后端 dev
-cd backend; go run ./cmd/api
+cd backend && go run ./cmd/api
 ```
 
 提交前必须跑 `go build/vet` + `npm run build` 双验证。
+
+<details>
+<summary>PowerShell 版（历史参考，新会话默认用上面的 bash）</summary>
+
+```powershell
+$env:GOPROXY = "https://goproxy.cn,direct"
+cd backend; go build ./...; go vet ./...
+cd frontend; npm run build
+```
+</details>
 
 ## 部署（opencode SSH 手动部署为主 + cron 兜底）
 
@@ -51,6 +63,9 @@ cd backend; go run ./cmd/api
 ## 踩坑教训（务必避免重犯）
 
 ### 1. PowerShell → SSH 传输文件：一律用 base64
+
+> ⚠ **PowerShell 专属**。当前默认 shell 已切到 Git Bash，常规 SSH 文件传输用 bash 原生单/双引号即可；仅当内容含极复杂引号或特殊字符时才需 base64 兜底（bash 自带 `/usr/bin/base64`）。
+
 PowerShell 5.1 双引号会破坏 JSON（`\"` 非标准转义）；`Get-Content` 默认按 GBK 读 UTF8 文件 → 中文乱码。经 SSH 改服务器配置文件时：
 ```powershell
 $b64 = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($content))
@@ -87,6 +102,12 @@ viper `AutomaticEnv` 对 `[]string` 字段从环境变量读取会失败（strin
 - 部署失败：SSH 服务器手动 `bash deploy/auto-deploy.sh` 复现，看 `~/auto-deploy.log` 定位是 build 层还是运行层。
 - 改了 nginx.conf 却没生效：八成是踩坑 #2（bind mount inode），`docker restart ps-nginx` 重新挂载。
 - 502 别急着改代码：对比 `docker inspect <c>` 实际 IP 与 nginx 错误日志里连的 IP 是否一致（upstream IP 漂移，见踩坑 #3）。
+
+### 8. Git Bash (MSYS) 路径自动转换
+bash 会把 `E:\foo` 自动转成 `/e/foo`（多数情况下方便）。但向 Windows 原生工具（docker、explorer 等）传参时若被误转：
+- 临时加前缀 `MSYS_NO_PATHCONV=1`（如 `MSYS_NO_PATHCONV=1 docker run -v E:\path ...`）
+- 或显式用 Windows 风格路径并加引号
+- 排查：路径含 `:` 的参数最易被误转，看到工具报"找不到路径"先怀疑这个
 
 ## 独立功能：/console（伪装访问页）
 
