@@ -36,5 +36,15 @@ export function adminFetch<T = any>(url: string, opts: any = {}): Promise<ApiRes
     baseURL: base,
     headers: token.value ? { Authorization: `Bearer ${token.value}` } : {},
     ...opts,
+    onResponseError({ response }) {
+      if (response.status === 401) {
+        useAuth().logout()
+        return
+      }
+      if (import.meta.client) {
+        const msg = (response._data as { message?: string } | undefined)?.message || '请求失败'
+        useToast().add({ title: msg, color: 'error', icon: 'i-lucide-circle-alert' })
+      }
+    },
   })
 }
