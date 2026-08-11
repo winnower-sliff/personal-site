@@ -101,6 +101,7 @@ services:
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - uploads:/usr/share/nginx/static/uploads:ro
+      - ./media:/usr/share/nginx/static/media:ro
     depends_on:
       frontend:
         condition: service_healthy

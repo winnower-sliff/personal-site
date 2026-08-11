@@ -78,6 +78,15 @@ viper `AutomaticEnv` 对 `[]string` 字段从环境变量读取会失败（strin
 - 看 sshd 日志（`journalctl -u ssh` / `/var/log/auth.log`）：若无 CI 来源 IP 记录 = 网络层被拦截（云镜/安全组），而非应用问题。
 - 502 别急着改代码：先对比 `docker inspect <c>` 实际 IP 与 nginx 错误日志里连的 IP 是否一致。
 
+## 独立功能：/console（伪装访问页）
+
+- 路由 `/console`：与主站完全隔离（`definePageMeta({ layout: false })`），伪装成冷酷的"系统授权终端"，无导航/背景图，`meta robots: noindex`
+- **纯前端伪装，无任何后端鉴权**：密码常量硬编码在 `frontend/app/pages/console.vue`（`CODE`），校验就是字符串比较；输入正确后在**同一 URL** 内三态切换（locked → granted → playing），不跳转
+- 视频由 nginx 直吐静态文件：宿主 `deploy/media/` → 容器 `/usr/share/nginx/static/media` → 访问 `/static/media/index.mp4`（复用已有 `/static/` location，**nginx.conf 无需改动**）；docker-compose 的 nginx 服务挂了 `./media` bind mount
+- 视频不入库：`.gitignore` 忽略 `deploy/media/*`（保留 `.gitkeep`）。部署时把视频重命名为 `index.mp4` 放入服务器 `deploy/media/`
+- 换密码/视频文件名：改 `console.vue` 里的 `CODE` / `VIDEO_SRC` 常量即可
+- 与主站之间无任何跳转/链接，彼此独立
+
 ## 项目约定
 
 - 提交信息：Conventional Commits + 中文 subject，如 `feat(content): 归档、标签云与友链页面`
