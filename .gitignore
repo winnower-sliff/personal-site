@@ -48,8 +48,6 @@ deploy/mysql/data/
 # ---------- Console feature: media files (large, user-supplied) ----------
 deploy/media/*
 !deploy/media/.gitkeep
-# local dev only: Nuxt serves /static/media from public/ (production uses nginx instead)
-frontend/public/static/media/
 
 # ---------- Test / coverage ----------
 coverage/

@@ -109,14 +109,13 @@ bash 会把 `E:\foo` 自动转成 `/e/foo`（多数情况下方便）。但向 W
 - 或显式用 Windows 风格路径并加引号
 - 排查：路径含 `:` 的参数最易被误转，看到工具报"找不到路径"先怀疑这个
 
-## 独立功能：/console（伪装访问页）
+## 独立功能：/console（爱情公寓梗致敬页，与主站隔离）
 
-- 路由 `/console`：与主站完全隔离（`definePageMeta({ layout: false })`），伪装成冷酷的"系统授权终端"，无导航/背景图，`meta robots: noindex`
-- **纯前端伪装，无任何后端鉴权**：密码常量硬编码在 `frontend/app/pages/console.vue`（`CODE`），校验就是字符串比较；输入正确后在**同一 URL** 内三态切换（locked → granted → playing），不跳转
-- 视频由 nginx 直吐静态文件：宿主 `deploy/media/index.mp4` → 容器 `/usr/share/nginx/static/media/index.mp4`。**访问用伪装端点 `/console/prefetch`**（`location = /console/prefetch { try_files /index.mp4 =404; }`，见 nginx.conf），**不要**直接用 `/static/media/index.mp4`——原因：Clash 等代理的"视频/媒体"规则会按 `.mp4` 扩展名把后者分流到无法连国内服务器的代理节点（502），伪装成无扩展名路径可绕过、走 GEOIP 直连
-- 视频不入库：`.gitignore` 忽略 `deploy/media/*`（保留 `.gitkeep`）。部署时把视频重命名为 `index.mp4` 放入服务器 `deploy/media/`
-- 换密码：改 `console.vue` 里的 `CODE` 常量；换视频：把新文件重命名 `index.mp4` 覆盖 `deploy/media/index.mp4`（nginx alias 已写死该文件名，无需改代码）
-- 与主站之间无任何跳转/链接，彼此独立
+- 路由 `/console`：纯前端伪装页，输入密码后播放「老母猪排队跳进臭水沟」恶搞视频，致敬《爱情公寓》第一季吕子乔骗陆展博登录网址的整人桥段
+- 与主站完全隔离（`layout: false`、`noindex`），无后端鉴权（密码硬编码 `CODE`），视频不入库
+- 完整维护说明（梗背景/路由/视频部署/本地开发/改密码换视频）见：@docs/console.md
+
+> 该功能低频且与主项目无关，默认无需加载。仅当任务涉及 `/console`、`console.vue`、`deploy/media` 或 `/console/prefetch` 时，再用 Read 工具读取 `@docs/console.md`，其内容作为强制指令执行。
 
 ## 项目约定
 
