@@ -115,7 +115,7 @@ useHead({
         </NuxtLink>
       </nav>
 
-      <Comments target-type="post" :target-id="post.id" />
+      <Comments :slug="slug" />
     </UContainer>
   </div>
 </template>

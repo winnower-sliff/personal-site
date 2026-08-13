@@ -65,13 +65,11 @@ export interface Project {
 
 export interface Comment {
   id: number
-  targetType: string
-  targetId: number
+  postId: number
   parentId?: number | null
   nickname: string
   email: string
   content: string
-  status: string
   ip: string
   createdAt: string
 }

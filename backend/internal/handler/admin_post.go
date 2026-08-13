@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 
 	"personal-site/internal/db"
 	"personal-site/internal/model"
@@ -115,9 +116,19 @@ func (h *AdminPostHandler) Update(c *gin.Context) {
 }
 
 func (h *AdminPostHandler) Delete(c *gin.Context) {
-	if err := db.DB.Delete(&model.Post{}, c.Param("id")).Error; err != nil {
+	id := c.Param("id")
+	// Soft-delete the post and its comments in one transaction so deleting an
+	// article never leaves orphan comments behind (DB-level cascade does not
+	// fire on GORM soft delete, hence the app-level cascade here).
+	err := db.DB.Transaction(func(tx *gorm.DB) error {
+		if e := tx.Delete(&model.Comment{}, "post_id = ?", id).Error; e != nil {
+			return e
+		}
+		return tx.Delete(&model.Post{}, id).Error
+	})
+	if err != nil {
 		response.Fail(c, http.StatusInternalServerError, 500, "删除失败")
 		return
 	}
-	response.OK(c, gin.H{"id": c.Param("id")})
+	response.OK(c, gin.H{"id": id})
 }

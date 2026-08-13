@@ -38,14 +38,14 @@ func New(cfg *config.Config) *gin.Engine {
 
 		api.GET("/posts", postH.List)
 		api.GET("/posts/:slug", postH.GetBySlug)
+		api.GET("/posts/:slug/comments", commentH.List)
 		api.GET("/archive", postH.Archive)
 		api.GET("/blog/bootstrap", middleware.Cache(60), postH.Bootstrap)
 		api.GET("/projects", projectH.List)
 		api.GET("/categories", categoryH.List)
 		api.GET("/tags", tagH.List)
 
-		api.POST("/comments", middleware.RateLimit(5.0/60, 5), commentH.Create)
-		api.GET("/comments", commentH.List)
+		api.POST("/posts/:slug/comments", middleware.RateLimit(5.0/60, 5), commentH.Create)
 		api.POST("/messages", middleware.RateLimit(5.0/60, 5), messageH.Create)
 	}
 
@@ -85,9 +85,8 @@ func New(cfg *config.Config) *gin.Engine {
 
 		admin.POST("/upload", uploadH.Upload)
 
-		admin.GET("/comments", commentH.AdminList)
-		admin.PUT("/comments/:id", commentH.Update)
-		admin.DELETE("/comments/:id", commentH.Delete)
+		admin.GET("/posts/:id/comments", commentH.AdminListByPost)
+		admin.DELETE("/comments/:commentId", commentH.Delete)
 
 		admin.GET("/messages", messageH.AdminList)
 		admin.PUT("/messages/:id", messageH.Update)
