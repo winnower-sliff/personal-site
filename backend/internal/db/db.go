@@ -49,7 +49,7 @@ func Migrate(log *zap.Logger) error {
 	if err := DB.AutoMigrate(
 		&model.User{}, &model.Category{}, &model.Tag{},
 		&model.Post{}, &model.Project{}, &model.Comment{}, &model.Message{},
-		&model.Link{}, &model.VisitLog{},
+		&model.VisitLog{},
 	); err != nil {
 		return fmt.Errorf("automigrate: %w", err)
 	}

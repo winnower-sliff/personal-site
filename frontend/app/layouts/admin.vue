@@ -5,11 +5,9 @@ const nav = [
   { label: '仪表盘', to: '/admin', icon: 'i-lucide-layout-dashboard' },
   { label: '文章', to: '/admin/posts', icon: 'i-lucide-file-text' },
   { label: '项目', to: '/admin/projects', icon: 'i-lucide-folder' },
-  { label: '友链', to: '/admin/links', icon: 'i-lucide-link' },
   { label: '评论', to: '/admin/comments', icon: 'i-lucide-message-square' },
   { label: '留言', to: '/admin/messages', icon: 'i-lucide-mail' },
-  { label: '分类', to: '/admin/categories', icon: 'i-lucide-folder-tree' },
-  { label: '标签', to: '/admin/tags', icon: 'i-lucide-tag' },
+  { label: '设置', to: '/admin/settings', icon: 'i-lucide-settings' },
 ]
 const isActive = (to: string) => route.path === to || (to !== '/admin' && route.path.startsWith(to))
 

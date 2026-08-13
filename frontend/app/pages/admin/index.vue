@@ -7,7 +7,6 @@ interface Stats {
   posts: number
   publishedPosts: number
   projects: number
-  links: number
   messages: number
   comments: number
   visits: number
@@ -21,7 +20,6 @@ const s = computed(() => data.value?.data)
 const cards = computed(() => [
   { label: '文章', value: s.value?.posts ?? 0, icon: 'i-lucide-file-text', sub: `已发布 ${s.value?.publishedPosts ?? 0}` },
   { label: '项目', value: s.value?.projects ?? 0, icon: 'i-lucide-folder', sub: '' },
-  { label: '友链', value: s.value?.links ?? 0, icon: 'i-lucide-link', sub: '' },
   { label: '留言', value: s.value?.messages ?? 0, icon: 'i-lucide-mail', sub: '' },
   { label: '评论', value: s.value?.comments ?? 0, icon: 'i-lucide-message-square', sub: '' },
   { label: '访问量', value: s.value?.visits ?? 0, icon: 'i-lucide-eye', sub: '' },

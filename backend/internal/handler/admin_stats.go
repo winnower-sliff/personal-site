@@ -13,11 +13,10 @@ type StatsHandler struct{}
 func NewStatsHandler() *StatsHandler { return &StatsHandler{} }
 
 func (h *StatsHandler) Overview(c *gin.Context) {
-	var postCount, publishedCount, projectCount, linkCount, msgCount, commentCount, visitCount int64
+	var postCount, publishedCount, projectCount, msgCount, commentCount, visitCount int64
 	db.DB.Model(&model.Post{}).Count(&postCount)
 	db.DB.Model(&model.Post{}).Where("status = ?", "published").Count(&publishedCount)
 	db.DB.Model(&model.Project{}).Count(&projectCount)
-	db.DB.Model(&model.Link{}).Where("status = ?", 1).Count(&linkCount)
 	db.DB.Model(&model.Message{}).Count(&msgCount)
 	db.DB.Model(&model.Comment{}).Count(&commentCount)
 	db.DB.Model(&model.VisitLog{}).Count(&visitCount)
@@ -31,7 +30,6 @@ func (h *StatsHandler) Overview(c *gin.Context) {
 		"posts":           postCount,
 		"publishedPosts":  publishedCount,
 		"projects":        projectCount,
-		"links":           linkCount,
 		"messages":        msgCount,
 		"comments":        commentCount,
 		"visits":          visitCount,

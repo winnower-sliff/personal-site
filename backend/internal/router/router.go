@@ -25,7 +25,6 @@ func New(cfg *config.Config) *gin.Engine {
 	auth := handler.NewAuthHandler(cfg)
 	postH := handler.NewPostHandler()
 	projectH := handler.NewProjectHandler()
-	linkH := handler.NewLinkHandler()
 	categoryH := handler.NewCategoryHandler()
 	tagH := handler.NewTagHandler()
 	uploadH := handler.NewUploadHandler()
@@ -42,7 +41,6 @@ func New(cfg *config.Config) *gin.Engine {
 		api.GET("/archive", postH.Archive)
 		api.GET("/blog/bootstrap", middleware.Cache(60), postH.Bootstrap)
 		api.GET("/projects", projectH.List)
-		api.GET("/links", linkH.List)
 		api.GET("/categories", categoryH.List)
 		api.GET("/tags", tagH.List)
 
@@ -53,7 +51,6 @@ func New(cfg *config.Config) *gin.Engine {
 
 	adminPost := handler.NewAdminPostHandler()
 	adminProject := handler.NewAdminProjectHandler()
-	adminLink := handler.NewAdminLinkHandler()
 	adminCategory := handler.NewAdminCategoryHandler()
 	adminTag := handler.NewAdminTagHandler()
 	statsH := handler.NewStatsHandler()
@@ -75,11 +72,6 @@ func New(cfg *config.Config) *gin.Engine {
 		admin.POST("/projects", adminProject.Create)
 		admin.PUT("/projects/:id", adminProject.Update)
 		admin.DELETE("/projects/:id", adminProject.Delete)
-
-		admin.GET("/links", adminLink.List)
-		admin.POST("/links", adminLink.Create)
-		admin.PUT("/links/:id", adminLink.Update)
-		admin.DELETE("/links/:id", adminLink.Delete)
 
 		admin.GET("/categories", adminCategory.List)
 		admin.POST("/categories", adminCategory.Create)
