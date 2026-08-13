@@ -10,7 +10,6 @@ const nav = [
   { label: '留言', to: '/admin/messages', icon: 'i-lucide-mail' },
   { label: '分类', to: '/admin/categories', icon: 'i-lucide-folder-tree' },
   { label: '标签', to: '/admin/tags', icon: 'i-lucide-tag' },
-  { label: '设置', to: '/admin/settings', icon: 'i-lucide-settings' },
 ]
 const isActive = (to: string) => route.path === to || (to !== '/admin' && route.path.startsWith(to))
 

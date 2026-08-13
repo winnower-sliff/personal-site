@@ -71,8 +71,6 @@ export interface Link {
   logo: string
 }
 
-export type SiteConfigMap = Record<string, string>
-
 export interface Comment {
   id: number
   targetType: string

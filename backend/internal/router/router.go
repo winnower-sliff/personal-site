@@ -28,7 +28,6 @@ func New(cfg *config.Config) *gin.Engine {
 	linkH := handler.NewLinkHandler()
 	categoryH := handler.NewCategoryHandler()
 	tagH := handler.NewTagHandler()
-	configH := handler.NewSiteConfigHandler()
 	uploadH := handler.NewUploadHandler()
 	commentH := handler.NewCommentHandler()
 	messageH := handler.NewMessageHandler()
@@ -46,7 +45,6 @@ func New(cfg *config.Config) *gin.Engine {
 		api.GET("/links", linkH.List)
 		api.GET("/categories", categoryH.List)
 		api.GET("/tags", tagH.List)
-		api.GET("/config", middleware.Cache(60), configH.GetAll)
 
 		api.POST("/comments", middleware.RateLimit(5.0/60, 5), commentH.Create)
 		api.GET("/comments", commentH.List)
@@ -59,7 +57,6 @@ func New(cfg *config.Config) *gin.Engine {
 	adminCategory := handler.NewAdminCategoryHandler()
 	adminTag := handler.NewAdminTagHandler()
 	statsH := handler.NewStatsHandler()
-	settingsH := handler.NewAdminSettingsHandler()
 
 	admin := api.Group("/admin")
 	admin.Use(middleware.Auth(cfg))
@@ -67,8 +64,6 @@ func New(cfg *config.Config) *gin.Engine {
 		admin.GET("/me", auth.Profile)
 		admin.PUT("/password", auth.ChangePassword)
 		admin.GET("/stats", statsH.Overview)
-		admin.GET("/settings", settingsH.Get)
-		admin.PUT("/settings", settingsH.Update)
 
 		admin.GET("/posts", adminPost.List)
 		admin.POST("/posts", adminPost.Create)

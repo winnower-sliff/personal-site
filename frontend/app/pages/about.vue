@@ -1,7 +1,6 @@
 <script setup lang="ts">
 const base = useApiBase()
 const { data: projectsData } = useFetch<ApiResponse<{ list: Project[] }>>('/projects', { baseURL: base })
-const config = useSiteConfig()
 
 const projects = computed(() => projectsData.value?.data.list ?? [])
 
@@ -61,8 +60,8 @@ useHead({ title: '关于' })
     </section>
 
     <!-- 社交链接 -->
-    <div v-if="config['social_github']" class="social-row mt-6">
-      <a class="soc-btn font-term" :href="config['social_github']" target="_blank" rel="noopener">
+    <div class="social-row mt-6">
+      <a class="soc-btn font-term" href="https://github.com/winnower-sliff" target="_blank" rel="noopener">
         <UIcon name="i-lucide-github" />
         <span>GitHub</span>
         <span class="soc-arrow">↗</span>
