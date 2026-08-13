@@ -28,11 +28,12 @@ type postForm struct {
 	IsTop      bool   `json:"isTop"`
 }
 
-// postListItem extends Post with a per-post comment count (computed via a SQL
-// subquery) so the admin post list can show "评论 (N)" without N+1 queries.
+// postListItem extends Post with a per-post comment count for the admin list.
+// It is assembled in Go (not scanned by GORM) so embedding Post here does not
+// disturb the Tags many2many preload's foreign-key derivation.
 type postListItem struct {
 	model.Post
-	CommentCount int64 `json:"commentCount" gorm:"column:comment_count"`
+	CommentCount int64 `json:"commentCount"`
 }
 
 func (h *AdminPostHandler) List(c *gin.Context) {
@@ -46,10 +47,39 @@ func (h *AdminPostHandler) List(c *gin.Context) {
 	}
 	var total int64
 	q.Count(&total)
-	var items []postListItem
-	q.Select("posts.*, (SELECT COUNT(*) FROM comments WHERE comments.post_id = posts.id AND comments.deleted_at IS NULL) AS comment_count").
-		Preload("Category").Preload("Tags").
-		Order("id DESC").Offset((page - 1) * size).Limit(size).Find(&items)
+	var posts []model.Post
+	if err := q.Preload("Category").Preload("Tags").
+		Order("id DESC").Offset((page - 1) * size).Limit(size).Find(&posts).Error; err != nil {
+		response.Fail(c, http.StatusInternalServerError, 500, "查询失败")
+		return
+	}
+
+	// One grouped query for comment counts of the current page's posts (no N+1).
+	counts := make(map[uint]int64)
+	if len(posts) > 0 {
+		ids := make([]uint, 0, len(posts))
+		for _, p := range posts {
+			ids = append(ids, p.ID)
+		}
+		type ccRow struct {
+			PostID uint
+			Cnt    int64 `gorm:"column:cnt"`
+		}
+		var rows []ccRow
+		db.DB.Model(&model.Comment{}).
+			Select("post_id, COUNT(*) AS cnt").
+			Where("post_id IN ?", ids).
+			Group("post_id").
+			Scan(&rows)
+		for _, r := range rows {
+			counts[r.PostID] = r.Cnt
+		}
+	}
+
+	items := make([]postListItem, 0, len(posts))
+	for _, p := range posts {
+		items = append(items, postListItem{Post: p, CommentCount: counts[p.ID]})
+	}
 	response.OK(c, gin.H{"list": items, "total": total, "page": page, "size": size})
 }
 
