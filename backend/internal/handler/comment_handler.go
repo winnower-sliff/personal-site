@@ -67,11 +67,16 @@ func (h *CommentHandler) List(c *gin.Context) {
 	response.OK(c, gin.H{"list": list})
 }
 
-// AdminListByPost returns all comments of a post (by :id) for the admin inline view.
+// AdminListByPost returns a paginated list of comments for a post (by :id)
+// for the dedicated admin comment management page.
 func (h *CommentHandler) AdminListByPost(c *gin.Context) {
+	page, size := pagination(c)
+	q := db.DB.Model(&model.Comment{}).Where("post_id = ?", c.Param("id"))
+	var total int64
+	q.Count(&total)
 	var list []model.Comment
-	db.DB.Where("post_id = ?", c.Param("id")).Order("id DESC").Find(&list)
-	response.OK(c, gin.H{"list": list})
+	q.Order("id DESC").Offset((page - 1) * size).Limit(size).Find(&list)
+	response.OK(c, gin.H{"list": list, "total": total, "page": page, "size": size})
 }
 
 // Delete soft-deletes a single comment.

@@ -50,6 +50,7 @@ export interface Post {
   publishedAt: string
   createdAt: string
   updatedAt: string
+  commentCount?: number
 }
 
 export interface Project {

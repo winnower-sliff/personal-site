@@ -28,6 +28,13 @@ type postForm struct {
 	IsTop      bool   `json:"isTop"`
 }
 
+// postListItem extends Post with a per-post comment count (computed via a SQL
+// subquery) so the admin post list can show "评论 (N)" without N+1 queries.
+type postListItem struct {
+	model.Post
+	CommentCount int64 `json:"commentCount" gorm:"column:comment_count"`
+}
+
 func (h *AdminPostHandler) List(c *gin.Context) {
 	page, size := pagination(c)
 	q := db.DB.Model(&model.Post{})
@@ -39,9 +46,11 @@ func (h *AdminPostHandler) List(c *gin.Context) {
 	}
 	var total int64
 	q.Count(&total)
-	var posts []model.Post
-	q.Preload("Category").Preload("Tags").Order("id DESC").Offset((page - 1) * size).Limit(size).Find(&posts)
-	response.OK(c, gin.H{"list": posts, "total": total, "page": page, "size": size})
+	var items []postListItem
+	q.Select("posts.*, (SELECT COUNT(*) FROM comments WHERE comments.post_id = posts.id AND comments.deleted_at IS NULL) AS comment_count").
+		Preload("Category").Preload("Tags").
+		Order("id DESC").Offset((page - 1) * size).Limit(size).Find(&items)
+	response.OK(c, gin.H{"list": items, "total": total, "page": page, "size": size})
 }
 
 func (h *AdminPostHandler) Get(c *gin.Context) {
