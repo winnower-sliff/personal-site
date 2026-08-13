@@ -67,7 +67,7 @@ useHead({ title: '文章管理 - 管理后台' })
             </td>
             <td class="py-2 text-muted">{{ p.views }}</td>
             <td class="py-2 text-right whitespace-nowrap">
-              <UButton :to="`/admin/posts/edit?id=${p.id}`" size="xs" color="neutral" variant="ghost">编辑</UButton>
+              <UButton :to="`/admin/posts/edit?id=${p.id}`" size="xs" color="neutral" variant="ghost" icon="i-lucide-pencil">编辑</UButton>
               <UButton
                 :to="`/admin/posts/${p.id}/comments`"
                 size="xs"
@@ -75,7 +75,7 @@ useHead({ title: '文章管理 - 管理后台' })
                 variant="ghost"
                 icon="i-lucide-message-square"
               >评论 ({{ p.commentCount ?? 0 }})</UButton>
-              <UButton size="xs" color="error" variant="ghost" @click="onDelete(p.id)">删除</UButton>
+              <UButton size="xs" color="error" variant="ghost" icon="i-lucide-trash-2" @click="onDelete(p.id)">删除</UButton>
             </td>
           </tr>
           <tr v-if="!posts.length"><td colspan="5" class="py-8 text-center text-muted">暂无文章</td></tr>
