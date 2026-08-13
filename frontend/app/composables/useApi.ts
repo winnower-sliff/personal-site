@@ -9,19 +9,6 @@ interface BlogBootstrap {
   archive: ArchiveItem[]
 }
 
-export const useSiteConfig = () => {
-  const config = useState<SiteConfigMap>('site-config', () => ({}))
-  const base = useApiBase()
-  const { data } = useFetch<ApiResponse<SiteConfigMap>>('/config', {
-    baseURL: base,
-    key: 'site-config',
-  })
-  watchEffect(() => {
-    if (data.value?.data) config.value = data.value.data
-  })
-  return config
-}
-
 export const useBlogMeta = () => {
   const categories = useState<Category[]>('blog-categories', () => [])
   const tags = useState<Tag[]>('blog-tags', () => [])
@@ -45,10 +32,4 @@ export const useBlogMeta = () => {
 export const useArchive = () => {
   const { archive } = useBlogMeta()
   return archive
-}
-
-export const useConfigValue = () => {
-  return useFetch<ApiResponse<SiteConfigMap>>('/config', {
-    baseURL: useApiBase(),
-  })
 }

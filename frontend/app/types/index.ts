@@ -63,16 +63,6 @@ export interface Project {
   sort: number
 }
 
-export interface Link {
-  id: number
-  name: string
-  url: string
-  description: string
-  logo: string
-}
-
-export type SiteConfigMap = Record<string, string>
-
 export interface Comment {
   id: number
   targetType: string
