@@ -18,7 +18,6 @@ func NewAdminPostHandler() *AdminPostHandler { return &AdminPostHandler{} }
 
 type postForm struct {
 	Title      string `json:"title" binding:"required"`
-	Slug       string `json:"slug"`
 	Summary    string `json:"summary"`
 	Content    string `json:"content"`
 	Cover      string `json:"cover"`
@@ -99,14 +98,11 @@ func (h *AdminPostHandler) Create(c *gin.Context) {
 		return
 	}
 	post := model.Post{
-		Title: f.Title, Slug: f.Slug, Summary: f.Summary, Content: f.Content,
+		Title: f.Title, Summary: f.Summary, Content: f.Content,
 		Cover: f.Cover, CategoryID: f.CategoryID, Status: f.Status, IsTop: f.IsTop,
 	}
 	if post.Status == "" {
 		post.Status = "draft"
-	}
-	if post.Slug == "" {
-		post.Slug = slugify(f.Title)
 	}
 	if post.Status == "published" {
 		now := time.Now()
@@ -135,7 +131,6 @@ func (h *AdminPostHandler) Update(c *gin.Context) {
 	}
 	oldStatus := post.Status
 	post.Title = f.Title
-	post.Slug = f.Slug
 	post.Summary = f.Summary
 	post.Content = f.Content
 	post.Cover = f.Cover

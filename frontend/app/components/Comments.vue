@@ -1,8 +1,8 @@
 <script setup lang="ts">
-const props = defineProps<{ slug: string }>()
+const props = defineProps<{ postId: number }>()
 const base = useApiBase()
 
-const { data, refresh } = await useFetch<ApiResponse<{ list: Comment[] }>>(`/posts/${props.slug}/comments`, {
+const { data, refresh } = await useFetch<ApiResponse<{ list: Comment[] }>>(`/posts/${props.postId}/comments`, {
   baseURL: base,
 })
 
@@ -35,7 +35,7 @@ const submit = async () => {
   }
   submitting.value = true
   try {
-    await $fetch(`/posts/${props.slug}/comments`, {
+    await $fetch(`/posts/${props.postId}/comments`, {
       baseURL: base,
       method: 'POST',
       body: {

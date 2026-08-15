@@ -22,7 +22,7 @@ func (h *StatsHandler) Overview(c *gin.Context) {
 	db.DB.Model(&model.VisitLog{}).Count(&visitCount)
 
 	var recentPosts []model.Post
-	db.DB.Select("id, title, slug, status, views, created_at").Order("id DESC").Limit(5).Find(&recentPosts)
+	db.DB.Select("id, title, status, views, created_at").Order("id DESC").Limit(5).Find(&recentPosts)
 	var recentMessages []model.Message
 	db.DB.Order("id DESC").Limit(5).Find(&recentMessages)
 

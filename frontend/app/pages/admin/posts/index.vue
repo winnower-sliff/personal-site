@@ -60,7 +60,9 @@ useHead({ title: '文章管理 - 管理后台' })
         </thead>
         <tbody>
           <tr v-for="p in posts" :key="p.id" class="border-b border-default">
-            <td class="py-2">{{ p.title }}</td>
+            <td class="py-2">
+              <NuxtLink :to="`/blog/${p.id}`" target="_blank" class="font-medium hover:text-primary">{{ p.title }}</NuxtLink>
+            </td>
             <td class="py-2 text-muted">{{ p.category?.name || '-' }}</td>
             <td class="py-2">
               <UBadge :color="p.status === 'published' ? 'success' : 'neutral'" variant="subtle" size="sm">{{ statusText(p.status) }}</UBadge>

@@ -37,15 +37,15 @@ func New(cfg *config.Config) *gin.Engine {
 		api.POST("/auth/login", middleware.RateLimit(1.0/60, 5), auth.Login)
 
 		api.GET("/posts", postH.List)
-		api.GET("/posts/:slug", postH.GetBySlug)
-		api.GET("/posts/:slug/comments", commentH.List)
+		api.GET("/posts/:id", postH.GetById)
+		api.GET("/posts/:id/comments", commentH.List)
 		api.GET("/archive", postH.Archive)
 		api.GET("/blog/bootstrap", middleware.Cache(60), postH.Bootstrap)
 		api.GET("/projects", projectH.List)
 		api.GET("/categories", categoryH.List)
 		api.GET("/tags", tagH.List)
 
-		api.POST("/posts/:slug/comments", middleware.RateLimit(5.0/60, 5), commentH.Create)
+		api.POST("/posts/:id/comments", middleware.RateLimit(5.0/60, 5), commentH.Create)
 		api.POST("/messages", middleware.RateLimit(5.0/60, 5), messageH.Create)
 	}
 

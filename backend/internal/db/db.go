@@ -54,6 +54,12 @@ func Migrate(log *zap.Logger) error {
 		return fmt.Errorf("migrate comments: %w", err)
 	}
 
+	// migratePostsDropSlug removes the legacy posts.slug column; post URLs are
+	// now id-based. Must run before AutoMigrate(&Post{}) as well.
+	if err := migratePostsDropSlug(log); err != nil {
+		return fmt.Errorf("migrate posts drop slug: %w", err)
+	}
+
 	if err := DB.AutoMigrate(
 		&model.User{}, &model.Category{}, &model.Tag{},
 		&model.Post{}, &model.Project{}, &model.Comment{}, &model.Message{},
@@ -164,6 +170,24 @@ func migrateComments(log *zap.Logger) error {
 	}
 
 	log.Info("comments: migrated to post binding")
+	return nil
+}
+
+// migratePostsDropSlug removes the legacy posts.slug column (post URLs are
+// id-based now). Idempotent: guards on information_schema; MySQL drops the
+// column's unique index automatically along with the column.
+func migratePostsDropSlug(log *zap.Logger) error {
+	var n int64
+	DB.Raw(
+		"SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'posts' AND column_name = 'slug'",
+	).Scan(&n)
+	if n == 0 {
+		return nil
+	}
+	if err := DB.Exec("ALTER TABLE posts DROP COLUMN slug").Error; err != nil {
+		return fmt.Errorf("drop posts.slug: %w", err)
+	}
+	log.Info("posts: dropped slug column")
 	return nil
 }
 

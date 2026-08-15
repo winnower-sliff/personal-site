@@ -29,7 +29,6 @@ export interface Tag {
 export interface ArchiveItem {
   id: number
   title: string
-  slug: string
   publishedAt: string
   category: string
 }
@@ -37,7 +36,6 @@ export interface ArchiveItem {
 export interface Post {
   id: number
   title: string
-  slug: string
   summary: string
   content?: string
   cover: string

@@ -155,7 +155,7 @@ useHead({ title: '文章' })
           <ul class="timeline">
             <li v-for="p in list" :key="p.id" class="tl-item">
               <span class="tl-dot" />
-              <NuxtLink :to="`/blog/${p.slug}`" class="tl-link">
+              <NuxtLink :to="`/blog/${p.id}`" class="tl-link">
                 <span class="tl-date font-term">{{ p.publishedAt ? formatDate(p.publishedAt).slice(5) : '--/--' }}</span>
                 <span class="tl-title">{{ p.title }}</span>
                 <span v-if="p.category" class="tl-cat font-term">{{ p.category }}</span>

@@ -21,21 +21,21 @@ type commentForm struct {
 	Content  string `json:"content" binding:"required"`
 }
 
-// postBySlug loads a post by its slug (URL param) or writes a 404 and returns
-// ok=false so the caller can bail out.
-func (h *CommentHandler) postBySlug(c *gin.Context) (*model.Post, bool) {
+// postByID loads a post by its numeric id (URL param :id) or writes a 404 and
+// returns ok=false so the caller can bail out.
+func (h *CommentHandler) postByID(c *gin.Context) (*model.Post, bool) {
 	var post model.Post
-	if err := db.DB.Select("id").Where("slug = ?", c.Param("slug")).First(&post).Error; err != nil {
+	if err := db.DB.Select("id").First(&post, c.Param("id")).Error; err != nil {
 		response.Fail(c, http.StatusNotFound, 404, "文章不存在")
 		return nil, false
 	}
 	return &post, true
 }
 
-// Create adds a comment to the post identified by :slug in the URL.
+// Create adds a comment to the post identified by :id in the URL.
 // Comments are published immediately; there is no moderation step.
 func (h *CommentHandler) Create(c *gin.Context) {
-	post, ok := h.postBySlug(c)
+	post, ok := h.postByID(c)
 	if !ok {
 		return
 	}
@@ -56,9 +56,9 @@ func (h *CommentHandler) Create(c *gin.Context) {
 	response.OK(c, gin.H{"id": cm.ID, "message": "评论发表成功"})
 }
 
-// List returns every comment of a post (by :slug), oldest first, for public display.
+// List returns every comment of a post (by :id), oldest first, for public display.
 func (h *CommentHandler) List(c *gin.Context) {
-	post, ok := h.postBySlug(c)
+	post, ok := h.postByID(c)
 	if !ok {
 		return
 	}
