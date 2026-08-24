@@ -10,7 +10,6 @@ const isEdit = computed(() => !!id.value)
 
 const form = reactive({
   title: '',
-  slug: '',
   summary: '',
   content: '',
   cover: '',
@@ -39,7 +38,6 @@ onMounted(async () => {
       const pr = await adminFetch<Post>(`/admin/posts/${id.value}`)
       Object.assign(form, {
         title: pr.data.title,
-        slug: pr.data.slug,
         summary: pr.data.summary,
         content: pr.data.content || '',
         cover: pr.data.cover,
@@ -136,7 +134,6 @@ useHead({ title: () => `${isEdit.value ? '编辑' : '新建'}文章 - 管理后�
         </UCard>
         <UCard>
           <div class="space-y-4">
-            <UFormField label="slug（URL，留空自动）"><UInput v-model="form.slug" class="w-full" /></UFormField>
             <UFormField label="分类">
               <USelectMenu v-model="form.categoryId" :items="categories" value-key="id" option-attribute="name" placeholder="选择分类" class="w-full" />
             </UFormField>

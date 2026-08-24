@@ -29,7 +29,6 @@ export interface Tag {
 export interface ArchiveItem {
   id: number
   title: string
-  slug: string
   publishedAt: string
   category: string
 }
@@ -37,7 +36,6 @@ export interface ArchiveItem {
 export interface Post {
   id: number
   title: string
-  slug: string
   summary: string
   content?: string
   cover: string
@@ -50,6 +48,7 @@ export interface Post {
   publishedAt: string
   createdAt: string
   updatedAt: string
+  commentCount?: number
 }
 
 export interface Project {
@@ -65,13 +64,11 @@ export interface Project {
 
 export interface Comment {
   id: number
-  targetType: string
-  targetId: number
+  postId: number
   parentId?: number | null
   nickname: string
   email: string
   content: string
-  status: string
   ip: string
   createdAt: string
 }

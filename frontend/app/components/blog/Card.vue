@@ -11,7 +11,7 @@ const meta = computed(() => {
 
 <template>
   <article class="bc" :class="{ hero: isHero }">
-    <NuxtLink :to="`/blog/${post.slug}`" class="inner">
+    <NuxtLink :to="`/blog/${post.id}`" class="inner">
       <div class="cover">
         <img v-if="hasCover" :src="post.cover" :alt="post.title" loading="lazy" />
         <div v-else class="fallback">

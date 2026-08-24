@@ -19,7 +19,7 @@ const total = computed(() => data.value?.data.total ?? 0)
 
 const onSearch = () => { page.value = 1; refresh() }
 const onDelete = async (id: number) => {
-  if (!confirm('确认删除该文章？')) return
+  if (!confirm('确认删除该文章？相关评论将一并删除。')) return
   await adminFetch(`/admin/posts/${id}`, { method: 'DELETE' })
   refresh()
 }
@@ -60,15 +60,24 @@ useHead({ title: '文章管理 - 管理后台' })
         </thead>
         <tbody>
           <tr v-for="p in posts" :key="p.id" class="border-b border-default">
-            <td class="py-2">{{ p.title }}</td>
+            <td class="py-2">
+              <NuxtLink :to="`/blog/${p.id}`" target="_blank" class="font-medium hover:text-primary">{{ p.title }}</NuxtLink>
+            </td>
             <td class="py-2 text-muted">{{ p.category?.name || '-' }}</td>
             <td class="py-2">
               <UBadge :color="p.status === 'published' ? 'success' : 'neutral'" variant="subtle" size="sm">{{ statusText(p.status) }}</UBadge>
             </td>
             <td class="py-2 text-muted">{{ p.views }}</td>
             <td class="py-2 text-right whitespace-nowrap">
-              <UButton :to="`/admin/posts/edit?id=${p.id}`" size="xs" color="neutral" variant="ghost">编辑</UButton>
-              <UButton size="xs" color="error" variant="ghost" @click="onDelete(p.id)">删除</UButton>
+              <UButton :to="`/admin/posts/edit?id=${p.id}`" size="xs" color="neutral" variant="ghost" icon="i-lucide-pencil">编辑</UButton>
+              <UButton
+                :to="`/admin/posts/${p.id}/comments`"
+                size="xs"
+                color="neutral"
+                variant="ghost"
+                icon="i-lucide-message-square"
+              >评论 ({{ p.commentCount ?? 0 }})</UButton>
+              <UButton size="xs" color="error" variant="ghost" icon="i-lucide-trash-2" @click="onDelete(p.id)">删除</UButton>
             </td>
           </tr>
           <tr v-if="!posts.length"><td colspan="5" class="py-8 text-center text-muted">暂无文章</td></tr>

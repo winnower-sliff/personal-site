@@ -1,9 +1,9 @@
 <script setup lang="ts">
 const base = useApiBase()
 const route = useRoute()
-const slug = route.params.slug as string
+const id = Number(route.params.id)
 
-const { data: postData, error } = await useFetch<ApiResponse<Post>>(`/posts/${slug}`, { baseURL: base })
+const { data: postData, error } = await useFetch<ApiResponse<Post>>(`/posts/${id}`, { baseURL: base })
 
 if (error.value || !postData.value?.data) {
   throw createError({ statusCode: 404, statusMessage: '文章不存在', fatal: true })
@@ -35,7 +35,7 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 const archiveList = useArchive()
 const neighbors = computed(() => {
   const list = archiveList.value
-  const idx = list.findIndex((p) => p.slug === slug)
+  const idx = list.findIndex((p) => p.id === id)
   return {
     prev: idx >= 0 && idx < list.length - 1 ? list[idx + 1] : null,
     next: idx > 0 ? list[idx - 1] : null,
@@ -104,18 +104,18 @@ useHead({
 
       <!-- 上下篇 -->
       <nav v-if="neighbors.prev || neighbors.next" class="neighbors">
-        <NuxtLink v-if="neighbors.prev" :to="`/blog/${neighbors.prev.slug}`" class="nb prev">
+        <NuxtLink v-if="neighbors.prev" :to="`/blog/${neighbors.prev.id}`" class="nb prev">
           <span class="nb-label font-term">← 上一篇</span>
           <span class="nb-title">{{ neighbors.prev.title }}</span>
         </NuxtLink>
         <span v-else />
-        <NuxtLink v-if="neighbors.next" :to="`/blog/${neighbors.next.slug}`" class="nb next">
+        <NuxtLink v-if="neighbors.next" :to="`/blog/${neighbors.next.id}`" class="nb next">
           <span class="nb-label font-term">下一篇 →</span>
           <span class="nb-title">{{ neighbors.next.title }}</span>
         </NuxtLink>
       </nav>
 
-      <Comments target-type="post" :target-id="post.id" />
+      <Comments :post-id="post.id" />
     </UContainer>
   </div>
 </template>

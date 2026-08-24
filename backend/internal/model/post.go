@@ -5,7 +5,6 @@ import "time"
 type Post struct {
 	Model
 	Title       string     `gorm:"size:200;not null" json:"title"`
-	Slug        string     `gorm:"uniqueIndex;size:200" json:"slug"`
 	Summary     string     `gorm:"size:500" json:"summary"`
 	Content     string     `gorm:"type:longtext" json:"content"`
 	Cover       string     `gorm:"size:500" json:"cover"`

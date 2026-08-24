@@ -57,11 +57,11 @@ func (h *PostHandler) List(c *gin.Context) {
 	response.OK(c, gin.H{"list": posts, "total": total, "page": page, "size": size})
 }
 
-func (h *PostHandler) GetBySlug(c *gin.Context) {
-	slug := c.Param("slug")
+// GetById returns a published post by its numeric id.
+func (h *PostHandler) GetById(c *gin.Context) {
 	var post model.Post
 	if err := db.DB.Preload("Category").Preload("Tags").
-		Where("slug = ? AND status = ?", slug, "published").First(&post).Error; err != nil {
+		Where("id = ? AND status = ?", c.Param("id"), "published").First(&post).Error; err != nil {
 		response.Fail(c, http.StatusNotFound, 404, "文章不存在")
 		return
 	}
@@ -86,7 +86,6 @@ func (h *PostHandler) Archive(c *gin.Context) {
 type archiveItem struct {
 	ID          uint       `json:"id"`
 	Title       string     `json:"title"`
-	Slug        string     `json:"slug"`
 	PublishedAt *time.Time `json:"publishedAt"`
 	Category    string     `json:"category"`
 }
@@ -94,7 +93,7 @@ type archiveItem struct {
 func (h *PostHandler) queryArchive() ([]archiveItem, error) {
 	var items []archiveItem
 	err := db.DB.Table("posts").
-		Select("posts.id, posts.title, posts.slug, posts.published_at, categories.name AS category").
+		Select("posts.id, posts.title, posts.published_at, categories.name AS category").
 		Joins("LEFT JOIN categories ON categories.id = posts.category_id").
 		Where("posts.status = ?", "published").
 		Order("posts.published_at DESC, posts.id DESC").

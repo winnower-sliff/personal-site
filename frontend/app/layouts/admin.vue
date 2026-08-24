@@ -5,7 +5,6 @@ const nav = [
   { label: '仪表盘', to: '/admin', icon: 'i-lucide-layout-dashboard' },
   { label: '文章', to: '/admin/posts', icon: 'i-lucide-file-text' },
   { label: '项目', to: '/admin/projects', icon: 'i-lucide-folder' },
-  { label: '评论', to: '/admin/comments', icon: 'i-lucide-message-square' },
   { label: '留言', to: '/admin/messages', icon: 'i-lucide-mail' },
   { label: '设置', to: '/admin/settings', icon: 'i-lucide-settings' },
 ]
